@@ -20,7 +20,8 @@ PadsWay/images/founts/
 memory/
 /.claude
 
-# Working documents — tracked in git since 2026/05/03 to prevent accidental loss
+# Working documents — local only, never committed here. Backed up to backup/
+# by the session-context scripts (tools/context-*.ps1) and manually by the owner.
 REFERENCE.md
 SESSION_CONTEXT.md
 Claude.md
@@ -30,6 +31,7 @@ ARCHITECTURE.md
 TECH_DEBT.md
 XBOX_IDENTITY_LIMITS.md
 FOR_HUMANS.md
+FuncionalidadesPads.txt
 
 PadsWay/data/pad_layouts - Backup.json
 PadsWay/data/pad_layouts.json.bak
@@ -42,6 +44,10 @@ tools/
 
 # Release staging / packaged zips
 dist/
+
+# Third-party driver installers bundled into the setup (downloaded and hash-checked
+# by installer/package.ps1). Kept locally as our own copy, never committed.
+installer/redist/
 
 # Scratch space for Claude Code's temporary working files (commit drafts, notes,
 # generated previews) — never part of the product, replaces AppData scratchpad.

@@ -18,7 +18,9 @@ Soporta macros, bots y configuración por JSON sin tocar el código.
 | [ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases) | Crea el mando Xbox 360 virtual |
 | [HidHide driver](https://github.com/nefarius/HidHide/releases) | Oculta el mando físico a los juegos para evitar doble input |
 
-> **ViGEmBus** y **HidHide** son del mismo autor (Nefarius) e instalan como cualquier driver de Windows.
+> **ViGEmBus** y **HidHide** son del mismo autor (Nefarius). El **instalador**
+> (`PadsWay-v<ver>-setup.exe`) los instala por ti si faltan; con el **zip portable** se instalan a
+> mano, como cualquier driver de Windows — ver [QUICK_START.es.md](QUICK_START.es.md).
 > PadsWay los controlará automáticamente — no hace falta tocar sus interfaces manualmente.
 
 ### Para compilar
@@ -57,9 +59,15 @@ Esto deja en `dist\`:
 - `PadsWay-v<ver>-win64.zip` — la build portable,
 - `PadsWay-v<ver>-setup.exe` — el instalador de Inno Setup.
 
-El paso del instalador necesita [**Inno Setup 6**](https://jrsoftware.org/isdl.php); si `ISCC.exe`
+El paso del instalador necesita [**Inno Setup 7**](https://jrsoftware.org/isdl.php); si `ISCC.exe`
 no está en la ruta por defecto, pasa `-Iscc <ruta>`. Otras opciones: `-Version 0.19` fija la
 versión de la release (sincronizada con el instalador), `-SkipZip` / `-SkipInstaller` generan solo una parte.
+
+El instalador lleva dentro los instaladores de ViGEmBus y HidHide y ejecuta cada uno en silencio
+si ese driver falta. El script los descarga una vez a `installer\redist\` (en `.gitignore`) y
+comprueba su SHA-256 en cada ejecución, así que falla antes que empaquetar un fichero corrupto o
+alterado. Para subir de versión un driver, actualiza su nombre, URL y hash en `package.ps1` **y**
+el nombre del fichero en `PadsWay.iss`. El zip portable no incluye los drivers.
 
 ---
 
