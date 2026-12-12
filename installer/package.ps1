@@ -26,7 +26,7 @@
 [CmdletBinding()]
 param(
     [string]$Version = '0.18',
-    [string]$Iscc    = 'C:\Programas\Inno Setup 6\ISCC.exe',
+    [string]$Iscc    = 'C:\Programas\Inno Setup 7\ISCC.exe',
     [switch]$SkipZip,
     [switch]$SkipInstaller
 )
@@ -65,6 +65,24 @@ foreach ($f in 'pad_layouts.json','state_map.json','known_controllers.json','vir
     Copy-Item (Join-Path $srcData $f) (Join-Path $stage "data\$f")
 }
 Copy-Item (Join-Path $srcData 'strings') -Destination (Join-Path $stage 'data') -Recurse
+# The repo's virtualpad.json is the developer's own working copy, so the shipped one gets
+# end-user defaults: no live log console window, and English UI (the most international
+# default; QUICK_START explains how to switch to Spanish).
+# Text replace instead of ConvertFrom/ConvertTo-Json: PS 5.1 would reformat the whole file.
+# Each key must exist, so a renamed key fails the build instead of shipping dev values.
+$vpJson = Join-Path $stage 'data\virtualpad.json'
+$vpText = [System.IO.File]::ReadAllText($vpJson)
+$vpDefaults = @(
+    @{ Key = 'console'; Pattern = '"console"\s*:\s*(true|false)'; Value = '"console": false' },
+    @{ Key = 'locale';  Pattern = '"locale"\s*:\s*"[^"]*"';      Value = '"locale": "en"' }
+)
+foreach ($def in $vpDefaults) {
+    if ($vpText -notmatch $def.Pattern) {
+        throw "virtualpad.json has no ""$($def.Key)"" key; update this step in package.ps1."
+    }
+    $vpText = $vpText -replace $def.Pattern, $def.Value
+}
+[System.IO.File]::WriteAllText($vpJson, $vpText, (New-Object System.Text.UTF8Encoding $false))
 # Empty controllers list. NEVER ship the developer's real controllers.json.
 # Written as UTF-8 without BOM so the loader parses it cleanly.
 [System.IO.File]::WriteAllText(
@@ -110,9 +128,42 @@ if (-not $SkipZip) {
 }
 
 # --- 9. Installer via Inno Setup ----------------------------------------------
+# The setup bundles the ViGEmBus and HidHide installers (see PadsWay.iss). They are
+# kept in installer\redist\ (gitignored: 14 MB of third-party binaries) and that folder
+# is never cleaned, so it doubles as our own copy if the upstream releases ever vanish.
+# A file is downloaded only when missing; its SHA-256 is ALWAYS checked, so a corrupt
+# or tampered binary can never be packaged. Bumping a version means updating the name,
+# URL and hash here AND the file name in PadsWay.iss.
+$redist  = Join-Path $PSScriptRoot 'redist'
+$drivers = @(
+    @{ File = 'ViGEmBus_1.22.0_x64_x86_arm64.exe'
+       Url  = 'https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe'
+       Sha  = '89220A7865076B342892F98865F3499FB7C4CFD673159E89D352C360FD014C6A' },
+    @{ File = 'HidHide_1.5.230_x64.exe'
+       Url  = 'https://github.com/nefarius/HidHide/releases/download/v1.5.230.0/HidHide_1.5.230_x64.exe'
+       Sha  = 'F4BBBCB82E6258641B887C74BC81C4C5F66E4AA811808DFC304347687B7605F6' }
+)
+if (-not $SkipInstaller) {
+    New-Item -ItemType Directory -Path $redist -Force | Out-Null
+    foreach ($drv in $drivers) {
+        $dest = Join-Path $redist $drv.File
+        if (-not (Test-Path $dest)) {
+            Write-Host "Downloading $($drv.File) ..." -ForegroundColor Cyan
+            # GitHub requires TLS 1.2; PowerShell 5.1 may not enable it by default.
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -Uri $drv.Url -OutFile $dest -UseBasicParsing
+        }
+        $hash = (Get-FileHash $dest -Algorithm SHA256).Hash
+        if ($hash -ne $drv.Sha) {
+            throw "SHA-256 mismatch for $dest (got $hash). Delete it to re-download, or check the release."
+        }
+        Write-Host "Driver OK: $($drv.File)" -ForegroundColor Green
+    }
+}
+
 if (-not $SkipInstaller) {
     if (-not (Test-Path $Iscc)) {
-        throw "ISCC not found at $Iscc. Pass -Iscc PATH or install Inno Setup 6."
+        throw "ISCC not found at $Iscc. Pass -Iscc PATH or install Inno Setup 7."
     }
     & $Iscc "/DAppVersion=$Version" (Join-Path $root 'installer\PadsWay.iss')
     if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE." }

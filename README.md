@@ -18,7 +18,9 @@ Supports macros, bots, and JSON-based configuration — no code changes needed.
 | [ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases) | Creates the virtual Xbox 360 controller |
 | [HidHide driver](https://github.com/nefarius/HidHide/releases) | Hides the physical gamepad from games to prevent double input |
 
-> **ViGEmBus** and **HidHide** are by the same author (Nefarius) and install like any Windows driver.
+> **ViGEmBus** and **HidHide** are by the same author (Nefarius). The **installer**
+> (`PadsWay-v<ver>-setup.exe`) installs both for you if they're missing; with the **portable zip**
+> you install them by hand, like any Windows driver — see [QUICK_START.md](QUICK_START.md).
 > PadsWay controls them automatically — no need to touch their interfaces manually.
 
 ### To build
@@ -56,9 +58,15 @@ This writes to `dist\`:
 - `PadsWay-v<ver>-win64.zip` — the portable build,
 - `PadsWay-v<ver>-setup.exe` — the Inno Setup installer.
 
-The installer step needs [**Inno Setup 6**](https://jrsoftware.org/isdl.php); if `ISCC.exe`
+The installer step needs [**Inno Setup 7**](https://jrsoftware.org/isdl.php); if `ISCC.exe`
 is not at the default path, pass `-Iscc <path>`. Other options: `-Version 0.19` sets the
 release version (kept in sync with the installer), `-SkipZip` / `-SkipInstaller` build only part.
+
+The setup bundles the ViGEmBus and HidHide installers and runs each one silently when that
+driver is missing. The script downloads them once into `installer\redist\` (gitignored) and
+checks their SHA-256 on every run, so it fails rather than package a corrupt or altered file.
+To bump a driver version, update its name, URL and hash in `package.ps1` **and** the file name
+in `PadsWay.iss`. The portable zip does not include the drivers.
 
 ---
 

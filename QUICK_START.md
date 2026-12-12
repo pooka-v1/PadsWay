@@ -1,7 +1,7 @@
 # PadsWay — Installation Guide (Quick Start)
 
-A short guide to get PadsWay running from scratch: install the drivers, unzip the app, and
-pair your controller. For the technical details (`controllers.json` format, manual editing,
+A short guide to get PadsWay running from scratch: install it (with the installer, which sets up
+the drivers for you, or with the portable zip plus the drivers by hand) and pair your controller. For the technical details (`controllers.json` format, manual editing,
 per-controller button maps, etc.) see the [full README](README.md).
 
 [Leer en español](QUICK_START.es.md)
@@ -10,8 +10,10 @@ per-controller button maps, etc.) see the [full README](README.md).
 
 ## In 4 steps
 
-1. Install **ViGEmBus** (required) and **HidHide** (recommended).
-2. Unzip PadsWay into a folder you can write to.
+1. Run the installer `PadsWay-vX.Y-setup.exe` — it also installs the **ViGEmBus** and
+   **HidHide** drivers if they're missing. *(Portable zip instead: install both drivers by hand
+   and unzip PadsWay into a folder you can write to — see section 3.)*
+2. Reboot if the installer asks you to.
 3. Run `PadsWay.exe` and pair your controller with the wizard.
 4. Open your game: a virtual Xbox 360 controller appears.
 
@@ -27,12 +29,45 @@ per-controller button maps, etc.) see the [full README](README.md).
 | ViGEmBus | **Required** — creates the virtual Xbox 360 controller |
 | HidHide | **Recommended** — hides the physical controller from games to avoid double input |
 
-> ViGEmBus and HidHide are by the same author (Nefarius) and install like any Windows driver.
-> PadsWay controls them automatically — no need to open their interfaces by hand.
+> ViGEmBus and HidHide are by the same author (Nefarius). The installer sets them up for you;
+> with the portable zip you install them by hand, like any Windows driver. Either way, PadsWay
+> controls them automatically — no need to open their interfaces by hand.
 
 ---
 
-## 2. Install the drivers
+## 2. Install PadsWay
+
+There are two ways to get PadsWay. Pick one:
+
+| | Installer (`PadsWay-vX.Y-setup.exe`) | Portable (`PadsWay-vX.Y-win64.zip`) |
+|---|---|---|
+| Drivers | **Installed for you** if missing | **By hand** (section 3) |
+| Admin rights | Yes (to install the drivers) | Only to install the drivers |
+| Uninstall | Settings > Apps > Installed apps | Delete the folder |
+
+### Option A — Installer
+
+1. Download `PadsWay-vX.Y-setup.exe` and run it. Windows will ask for administrator rights.
+2. Follow the steps. Near the end the setup installs **ViGEmBus** and **HidHide** if they
+   aren't on the PC yet — no extra windows, it's all part of the same install. If they're
+   already installed, they're left as they are.
+3. If the last page offers to restart the PC, do it before playing.
+
+That's it — skip to [section 4](#4-first-launch).
+
+> **Uninstalling** removes PadsWay and asks whether to delete your settings too. The ViGEmBus
+> and HidHide drivers are **left installed** (other programs may use them); you can remove
+> them from Settings > Apps > Installed apps if you no longer need them.
+
+### Option B — Portable zip
+
+Follow section 3: drivers by hand, then unzip.
+
+---
+
+## 3. Portable zip: drivers and unzip
+
+### 3.1 Install the drivers
 
 Only needed once.
 
@@ -48,9 +83,7 @@ Only needed once.
 > `HidHide_1.5.230_x64`. Install exactly these versions; don't update the drivers on your own
 > unless you know what you're doing.
 
----
-
-## 3. Download and unzip PadsWay
+### 3.2 Download and unzip PadsWay
 
 1. Download the `PadsWay-vX.Y-win64.zip` package.
 2. Unzip it into a folder **you can write to** — for example `Documents`, the `Desktop`, or

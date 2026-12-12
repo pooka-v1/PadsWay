@@ -1,7 +1,7 @@
 # PadsWay — Guía de instalación (Quick Start)
 
-Guía rápida para dejar PadsWay funcionando desde cero: instalar los drivers, descomprimir
-la app y emparejar tu mando. Para el detalle técnico (formato de `controllers.json`, edición
+Guía rápida para dejar PadsWay funcionando desde cero: instalarlo (con el instalador, que pone
+los drivers por ti, o con el zip portable y los drivers a mano) y emparejar tu mando. Para el detalle técnico (formato de `controllers.json`, edición
 manual, mapa de botones por mando, etc.) consulta el [README completo](README.es.md).
 
 [Read in English](QUICK_START.md)
@@ -10,8 +10,10 @@ manual, mapa de botones por mando, etc.) consulta el [README completo](README.es
 
 ## Resumen en 4 pasos
 
-1. Instala **ViGEmBus** (obligatorio) y **HidHide** (recomendado).
-2. Descomprime el `.zip` de PadsWay en una carpeta con permiso de escritura.
+1. Ejecuta el instalador `PadsWay-vX.Y-setup.exe` — instala también los drivers **ViGEmBus** y
+   **HidHide** si faltan. *(Con el zip portable: instala los dos drivers a mano y descomprime
+   PadsWay en una carpeta con permiso de escritura — ver sección 3.)*
+2. Reinicia el equipo si el instalador lo pide.
 3. Ejecuta `PadsWay.exe` y empareja tu mando con el asistente.
 4. Abre tu juego: aparecerá un mando Xbox 360 virtual.
 
@@ -27,12 +29,45 @@ manual, mapa de botones por mando, etc.) consulta el [README completo](README.es
 | ViGEmBus | **Obligatorio** — crea el mando Xbox 360 virtual |
 | HidHide | **Recomendado** — oculta el mando físico a los juegos para evitar doble entrada |
 
-> ViGEmBus y HidHide son del mismo autor (Nefarius) y se instalan como cualquier driver de
-> Windows. PadsWay los controla automáticamente: no tienes que abrir sus interfaces a mano.
+> ViGEmBus y HidHide son del mismo autor (Nefarius). El instalador los pone por ti; con el zip
+> portable se instalan a mano, como cualquier driver de Windows. En ambos casos PadsWay los
+> controla automáticamente: no tienes que abrir sus interfaces a mano.
 
 ---
 
-## 2. Instalar los drivers
+## 2. Instalar PadsWay
+
+PadsWay se distribuye de dos formas. Elige una:
+
+| | Instalador (`PadsWay-vX.Y-setup.exe`) | Portable (`PadsWay-vX.Y-win64.zip`) |
+|---|---|---|
+| Drivers | **Los instala él** si faltan | **A mano** (sección 3) |
+| Permisos de administrador | Sí (para instalar los drivers) | Solo para instalar los drivers |
+| Desinstalar | Configuración > Aplicaciones > Aplicaciones instaladas | Borrar la carpeta |
+
+### Opción A — Instalador
+
+1. Descarga `PadsWay-vX.Y-setup.exe` y ejecútalo. Windows pedirá permisos de administrador.
+2. Sigue los pasos. Al final, el instalador pone **ViGEmBus** y **HidHide** si aún no están en
+   el equipo — sin ventanas aparte, todo dentro de la misma instalación. Si ya estaban
+   instalados, no los toca.
+3. Si la última página ofrece reiniciar el equipo, hazlo antes de jugar.
+
+Listo — pasa a la [sección 4](#4-primer-arranque).
+
+> **Al desinstalar** se quita PadsWay y se pregunta si borrar también tus ajustes. Los drivers
+> ViGEmBus y HidHide **se quedan instalados** (otros programas pueden usarlos); si ya no los
+> necesitas, puedes quitarlos desde Configuración > Aplicaciones > Aplicaciones instaladas.
+
+### Opción B — Zip portable
+
+Sigue la sección 3: drivers a mano y después descomprimir.
+
+---
+
+## 3. Zip portable: drivers y descompresión
+
+### 3.1 Instalar los drivers
 
 Solo se hace una vez.
 
@@ -48,9 +83,7 @@ Solo se hace una vez.
 > `HidHide_1.5.230_x64`. Instala exactamente estas versiones; no actualices los drivers por tu
 > cuenta a menos que sepas lo que haces.
 
----
-
-## 3. Descargar y descomprimir PadsWay
+### 3.2 Descargar y descomprimir PadsWay
 
 1. Descarga el paquete `PadsWay-vX.Y-win64.zip`.
 2. Descomprímelo en una carpeta **con permiso de escritura** — por ejemplo en `Documentos`,
