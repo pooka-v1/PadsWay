@@ -4692,7 +4692,7 @@
                         1.0
                     ],
                     "cx": 365.0,
-                    "cy": 308.0,
+                    "cy": 309.0,
                     "h": 35.0,
                     "id": "btnA",
                     "image": "buttons/CircularButton.png",
@@ -5000,11 +5000,11 @@
                         0.10196078568696976,
                         1.0
                     ],
-                    "cx": 375.0,
+                    "cx": 377.0,
                     "cy": 102.0,
                     "h": 55.0,
                     "id": "btnRB",
-                    "image": "buttons/L1DualSenseButton.png",
+                    "image": "buttons/R1DualSenseButton.png",
                     "overlay": "decorations/CharactersR1.png",
                     "overlay_color": [
                         1.0,

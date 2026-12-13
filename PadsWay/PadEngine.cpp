@@ -166,10 +166,6 @@ GamepadState PadEngine::getLastVirtualState() const {
     return m_lastVirtualState;
 }
 
-DWORD PadEngine::getLastRawButtonMask() const {
-    return m_lastRawButtonMask.load();
-}
-
 DWORD PadEngine::getLastRawHat() const {
     return m_lastRawHat.load();
 }
@@ -1033,7 +1029,6 @@ void PadEngine::threadFunc() {
 
         if (m_deviceHub.read(selected.hidPath, state)) {
             DWORD btns = input->getLastButtonMask();
-            m_lastRawButtonMask.store(btns);
             m_lastRawHat.store(input->getLastRawHat());
             { std::lock_guard<std::mutex> lock(m_mutex); m_lastState = input->getPhysicalState(); }
             const bool editorOpen = m_editorOpen.load();

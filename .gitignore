@@ -36,6 +36,11 @@ FuncionalidadesPads.txt
 PadsWay/data/pad_layouts - Backup.json
 PadsWay/data/pad_layouts.json.bak
 
+# Game profiles and the macro library are user content: the developer's own set stays
+# local. Shareable per-game presets (profile + its macros) live in the PadsWay-Presets repo.
+PadsWay/data/profiles/
+PadsWay/data/macros.json
+
 # Local backups of working documents (pre-edit snapshots)
 backup/
 
