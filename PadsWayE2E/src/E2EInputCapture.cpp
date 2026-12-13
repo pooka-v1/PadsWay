@@ -27,12 +27,23 @@ WORD foldSides(DWORD vk) {
 // Not the engine's doing: swallowed like the rest, but never recorded.
 constexpr DWORD kXboxGuideNotifyVk = 0x07;
 
+// VK_GAMEPAD_A (0xC3) .. VK_GAMEPAD_RIGHT_THUMBSTICK_LEFT (0xDA): gamepad navigation keys that
+// recent Windows builds inject on their own for every button press of an XInput pad — here, the
+// engine's virtual Xbox 360. Same story as the Guide key: swallowed, never recorded. The engine
+// can't be the sender: it types by scan code, and these virtual-keys have none.
+constexpr DWORD kGamepadNavFirstVk = 0xC3;
+constexpr DWORD kGamepadNavLastVk  = 0xDA;
+
+bool isWindowsPadNotifyVk(DWORD vk) {
+    return vk == kXboxGuideNotifyVk || (vk >= kGamepadNavFirstVk && vk <= kGamepadNavLastVk);
+}
+
 // Low-level hook callbacks run on the hook thread, inside its GetMessage loop, with the system
 // waiting on them — keep them short. Returning non-zero swallows the event.
 LRESULT CALLBACK keyboardProc(int code, WPARAM wParam, LPARAM lParam) {
     const auto* key = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lParam);
     if (code == HC_ACTION && g_capture && (key->flags & LLKHF_INJECTED)) {
-        if (key->vkCode == kXboxGuideNotifyVk) return 1;
+        if (isWindowsPadNotifyVk(key->vkCode)) return 1;
         InjectedInput in;
         in.kind = InjectedInput::Kind::Key;
         in.down = (key->flags & LLKHF_UP) == 0;
