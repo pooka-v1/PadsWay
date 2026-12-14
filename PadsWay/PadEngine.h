@@ -102,10 +102,6 @@ public:
     std::string getActiveProfileName() const;
     std::string getActiveLayoutId()    const;
 
-    // Mouse speed (pixels/tick at full stick deflection) — set from UI slider
-    void  setMouseSpeed(float s);
-    float getMouseSpeed() const;
-
     // Reload controllers.json from disk (call after wizard saves a new entry).
     void reloadConfigs();
 
@@ -159,7 +155,6 @@ private:
     std::string                   m_profilePath;      // protected by m_mutex
     std::string                   m_activeProfileName; // protected by m_mutex
     std::string                   m_activeLayoutId;    // protected by m_mutex
-    float                         m_mouseSpeed = 15.0f; // protected by m_mutex
     HidHideClient                 m_hidHide;
     DeviceHub&                    m_deviceHub;        // owns the actual HID connection; see PadsWay.cpp
 

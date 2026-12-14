@@ -96,6 +96,7 @@ int AppWindow::run() {
         m_stickHoldMs          = vpCfg.stickHoldMs;
         m_gyroSelectThreshold  = vpCfg.gyroSelectThreshold;
         m_accelSelectThreshold = vpCfg.accelSelectThreshold;
+        m_mappingEditor.setMouseSpeedRange(vpCfg.mouseSpeedMin, vpCfg.mouseSpeedMax);
         locale = vpCfg.locale;
     } catch (...) {}  // struct defaults apply if file is missing or malformed
     Strings::load(locale);

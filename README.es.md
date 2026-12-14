@@ -295,33 +295,33 @@ Teclas disponibles: `alt`, `ctrl`, `shift`, `win`, `tab`, `enter`, `esc`, `space
 
 ---
 
-## Movimiento del ratón desde un stick analógico
+## Movimiento del ratón desde un stick analógico o el giroscopio
 
-Mapea un eje del mando al cursor del ratón usando el target especial `mouse_x` / `mouse_y`:
+Se asigna en el Mapeador o en un perfil de juego: elige una dirección del stick (o un eje del
+giroscopio), el eje del ratón (X/Y) y la velocidad, y pulsa Asignar — la asignación se aplica a las
+dos mitades del eje, así que el eje entero mueve el cursor. Se guarda por semieje, en
+`axis_actions` (sticks) o `gyro_actions` (giroscopio):
 
 ```json
-"axes": {
-  "dwZpos": { "target": "mouse_x", "invert": false, "speed": 15 },
-  "dwRpos": { "target": "mouse_y", "invert": false, "speed": 15 }
+"axis_actions": {
+  "right_x_pos": { "target": "mouse_x", "speed": 6000 },
+  "right_x_neg": { "target": "mouse_x", "speed": 6000 },
+  "right_y_pos": { "target": "mouse_y", "speed": 6000 },
+  "right_y_neg": { "target": "mouse_y", "speed": 6000 }
 }
 ```
 
-El parámetro `speed` controla los píxeles por tick (8ms) a deflexión máxima. Con `speed: 15` el
-cursor recorre ~1875 px/segundo a full stick — ajusta según preferencia.
+`speed` es la velocidad del cursor en **píxeles por segundo a deflexión máxima** (por defecto 6000).
+Va por tiempo, así que el mismo perfil se siente igual en cualquier mando, tenga la frecuencia de
+lectura que tenga. Añade `"invert": true` a una asignación para invertir su sentido.
+El deslizador de velocidad del editor va de 100 a 18000 px/s; como los píxeles dependen del monitor
+(en 4K puede quedarse corto), ese rango se cambia con `"mouse_speed_min"` / `"mouse_speed_max"`
+dentro de `"pad_configurations"` en `data/virtualpad.json`.
+**Ctrl+clic** en el deslizador para escribir un valor exacto — cualquier número, incluso fuera de
+ese rango.
 
-> **Inversión de eje Y**: la pantalla tiene Y positivo hacia abajo, el convenio del mando lo tiene
-> hacia arriba. Si el cursor se mueve al revés en vertical, usa `"invert": true` para ese eje.
-> Normalmente es el contrario del valor que tenías para `right_y` con el mismo eje físico.
-
-### Ejemplo — Pro 2 D-mode con ratón en stick derecho
-
-```json
-"hid_z":  { "target": "mouse_x", "invert": false, "speed": 15 },
-"hid_rz": { "target": "mouse_y", "invert": false, "speed": 15 }
-```
-
-Estos targets se pueden usar en la config base (`controllers.json`) o como override de eje
-en un perfil de juego cuando esté implementado el soporte de axis overrides en perfiles.
+> **El cursor se mueve solo**: un stick en reposo nunca da 0 exacto. El ratón no tiene zona muerta
+> escondida — sube la zona muerta del stick en la calibración de entrada (0.04 basta en un DualSense).
 
 ---
 
@@ -388,9 +388,9 @@ Los perfiles son **independientes del mando** — las claves usan el nombre virt
     "home": { "type": "keyboard",    "keys": ["alt", "tab"]   },
     "l3":   { "type": "mouse_click", "button": "left"         }
   },
-  "axes": {
-    "right_x": { "target": "mouse_x", "invert": false, "speed": 15 },
-    "right_y": { "target": "mouse_y", "invert": false, "speed": 15 }
+  "axis_actions": {
+    "right_x_pos": { "target": "mouse_x", "speed": 6000 },
+    "right_x_neg": { "target": "mouse_x", "speed": 6000 }
   }
 }
 ```

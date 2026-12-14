@@ -161,7 +161,7 @@ struct MappingSelection {
     std::string  botSel;
 
     // --- Axis-action MouseMove state ---
-    float       axisMouseSpeed  = 15.0f;
+    float       axisMouseSpeed  = kDefaultMouseSpeed;
     std::string axisMouseAxis   = "mouse_x";
     // Gyro/accel-only: per-assignment invert, independent of axis calibration (see
     // gyroMouseAssign in MappingEditor.cpp). Defaults to checked when the Y axis is picked,
@@ -234,7 +234,7 @@ struct MappingSelection {
         h9ImuSweep = {};
         imuUseAccel = false;
         imuSourceOverridden = false;
-        axisMouseSpeed  = 15.0f;
+        axisMouseSpeed  = kDefaultMouseSpeed;
         axisMouseAxis   = "mouse_x";
         axisMouseInvert = false;
     }

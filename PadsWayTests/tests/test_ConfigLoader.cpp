@@ -1313,6 +1313,29 @@ TEST_CASE("loadVirtualPadConfig maps legacy virtual_vid to the Xbox identity", "
     REQUIRE(result.directPid == 0x05C4);
 }
 
+// ── Mouse speed slider range ───────────────────────────────────────────────────
+
+TEST_CASE("loadVirtualPadConfig parses the mouse speed slider range", "[ConfigLoader]") {
+    const std::string path = "test_tmp_virtualpad_mouse_range.json";
+    { std::ofstream f(path);
+      f << R"({"pad_configurations": {"mouse_speed_min": 200, "mouse_speed_max": 24000}})"; }
+    auto result = loadVirtualPadConfig(path);
+    std::remove(path.c_str());
+    REQUIRE(result.mouseSpeedMin == 200.0f);
+    REQUIRE(result.mouseSpeedMax == 24000.0f);
+}
+
+TEST_CASE("loadVirtualPadConfig keeps the default mouse speed range for an invalid pair",
+          "[ConfigLoader]") {
+    const std::string path = "test_tmp_virtualpad_mouse_range_bad.json";
+    { std::ofstream f(path);
+      f << R"({"pad_configurations": {"mouse_speed_min": 5000, "mouse_speed_max": 1000}})"; }
+    auto result = loadVirtualPadConfig(path);
+    std::remove(path.c_str());
+    REQUIRE(result.mouseSpeedMin == kDefaultMouseSpeedMin);   // min >= max: both ignored
+    REQUIRE(result.mouseSpeedMax == kDefaultMouseSpeedMax);
+}
+
 // ── output_type parsing: aliases, case, fallback ───────────────────────────────
 
 TEST_CASE("loadVirtualPadConfig parses explicit xbox output_type", "[ConfigLoader]") {

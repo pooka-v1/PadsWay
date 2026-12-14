@@ -61,7 +61,7 @@ Bots: only `TestBot` (the loader rejects any other name). It's the suite's own b
 200 ms, B alone 200 ms. The check presses the source (BotToggle ON), releases it and expects A, B,
 A on the virtual pad; presses again (OFF) and expects the pad to stay neutral.
 
-Mouse movement (`mouse_move`, `axis` `"x"`/`"y"`, optional `speed`, default 15): only from a stick
+Mouse movement (`mouse_move`, `axis` `"x"`/`"y"`, optional `speed` in px/s, default 6000): only from a stick
 half-axis, and like the Mapeador it assigns the **whole axis** (the source half and its opposite).
 Holding each half must move the cursor its way and nothing else — `_pos` = right (x) / up (y) —
 with a neutral pad, and stop on release. Only the direction is checked (pointer ballistics).

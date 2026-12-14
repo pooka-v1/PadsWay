@@ -36,6 +36,12 @@ public:
               float stickSelectThreshold, int stickHoldMs,
               float gyroSelectThreshold, float accelSelectThreshold);
 
+    // MouseMove speed slider range in px/s (from virtualpad.json). Only bounds the slider.
+    void setMouseSpeedRange(float minSpeed, float maxSpeed) {
+        m_mouseSpeedMin = minSpeed;
+        m_mouseSpeedMax = maxSpeed;
+    }
+
     // Update the controller config snapshot (call after any save/reload).
     void setConfigs(const std::vector<ControllerConfig>& configs);
 
@@ -105,6 +111,8 @@ private:
     int                         m_stickHoldMs          = 2000;
     float                       m_gyroSelectThreshold  = 0.24f;
     float                       m_accelSelectThreshold = 0.5f;
+    float                       m_mouseSpeedMin        = kDefaultMouseSpeedMin;
+    float                       m_mouseSpeedMax        = kDefaultMouseSpeedMax;
 
     MappingModel     m_model;
     MappingSelection m_sel;

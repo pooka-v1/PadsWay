@@ -1617,7 +1617,8 @@ void MappingEditor::render(PadView& phys, PadView& virt) {
                     ImGui::TextDisabled("%s", tr("mapper.axis_hint"));
                     ImGui::SameLine();
                     ImGui::SetNextItemWidth(kSliderW);
-                    ImGui::SliderFloat(trid("mapper.mouse_speed", "mouseSpeed").c_str(), &m_sel.axisMouseSpeed, 1.0f, 50.0f, "%.0f");
+                    ImGui::SliderFloat(trid("mapper.mouse_speed", "mouseSpeed").c_str(), &m_sel.axisMouseSpeed,
+                                       m_mouseSpeedMin, m_mouseSpeedMax, "%.0f px/s");
                     ImGui::SameLine();
                     const char* mouseAxes[] = { "X", "Y" };
                     int axIdx = (m_sel.axisMouseAxis == "mouse_y") ? 1 : 0;
@@ -1873,7 +1874,8 @@ void MappingEditor::render(PadView& phys, PadView& virt) {
                 ImGui::TextDisabled("%s", tr("mapper.axis_hint"));
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(kSliderW);
-                ImGui::SliderFloat(trid("mapper.mouse_speed", "gyroMouseSpeed").c_str(), &m_sel.axisMouseSpeed, 1.0f, 50.0f, "%.0f");
+                ImGui::SliderFloat(trid("mapper.mouse_speed", "gyroMouseSpeed").c_str(), &m_sel.axisMouseSpeed,
+                                       m_mouseSpeedMin, m_mouseSpeedMax, "%.0f px/s");
                 ImGui::SameLine();
                 const char* mouseAxes[] = { "X", "Y" };
                 int axIdx = (m_sel.axisMouseAxis == "mouse_y") ? 1 : 0;

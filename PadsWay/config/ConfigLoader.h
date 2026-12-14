@@ -93,7 +93,10 @@ struct VirtualPadConfig {
     // is checked as a fallback for pitch/roll and is the only source for yaw (cw/ccw).
     float                    gyroSelectThreshold    = 0.24f;
     float                    accelSelectThreshold   = 0.5f;
-    bool                     console                = false;    // open a console window for live logs (set "console": true)
+    // Mapper MouseMove speed slider range, px/s. Only bounds the slider: profiles keep any value.
+    float                    mouseSpeedMin          = kDefaultMouseSpeedMin;
+    float                    mouseSpeedMax          = kDefaultMouseSpeedMax;
+    bool                   console                = false;    // open a console window for live logs (set "console": true)
 };
 
 // Loads virtual pad identity config from a JSON file.

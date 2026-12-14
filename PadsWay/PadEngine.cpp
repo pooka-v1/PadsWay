@@ -5,6 +5,7 @@
 #include "Paths.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <memory>
 #include <optional>
@@ -207,16 +208,6 @@ std::string PadEngine::getActiveProfileName() const {
 std::string PadEngine::getActiveLayoutId() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_activeLayoutId;
-}
-
-void PadEngine::setMouseSpeed(float s) {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_mouseSpeed = s;
-}
-
-float PadEngine::getMouseSpeed() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    return m_mouseSpeed;
 }
 
 void PadEngine::reloadConfigs() {
@@ -891,6 +882,7 @@ void PadEngine::threadFunc() {
     bool         mouseWasMoving    = false;
     float        mouseAccumX       = 0.0f;
     float        mouseAccumY       = 0.0f;
+    auto         lastMouseFrame    = std::chrono::steady_clock::now();
     bool         lostDevice        = false;  // set when device disconnects unexpectedly
     int          reconnectTries    = 0;
 
@@ -1426,17 +1418,24 @@ void PadEngine::threadFunc() {
             trigRPrev = state.triggerR;
 
             // --- Mouse movement (continuous, sub-pixel accumulator) ---
-            constexpr float kMouseDeadZone = 0.12f;
-            float mx = (fabsf(state.mouseX) > kMouseDeadZone) ?  state.mouseX : 0.0f;
-            float my = (fabsf(state.mouseY) > kMouseDeadZone) ? -state.mouseY : 0.0f;
+            // state.mouseX/Y is a velocity in px/s (MouseMove actions already applied their speed);
+            // pixels this frame = velocity * real elapsed time, so the cursor speed does not depend
+            // on the pad's report rate. No dead zone here: each source's calibration owns it.
+            // dt is capped so a stall (debugger, profile swap, slow frame) can't fling the cursor.
+            constexpr float kMaxMouseFrameSeconds = 0.05f;
+            const auto mouseFrameNow = std::chrono::steady_clock::now();
+            float mouseDt = std::chrono::duration<float>(mouseFrameNow - lastMouseFrame).count();
+            lastMouseFrame = mouseFrameNow;
+            if (mouseDt > kMaxMouseFrameSeconds) mouseDt = kMaxMouseFrameSeconds;
+            float mx =  state.mouseX;
+            float my = -state.mouseY;
             bool mouseIsMoving = (mx != 0.0f || my != 0.0f);
             if (mouseIsMoving && !mouseWasMoving)
                 pushEvent({ PadEventType::MouseAction, "move", true });
             mouseWasMoving = mouseIsMoving;
             if (mouseIsMoving) {
-                float speed = getMouseSpeed();
-                mouseAccumX += mx * speed;
-                mouseAccumY += my * speed;
+                mouseAccumX += mx * mouseDt;
+                mouseAccumY += my * mouseDt;
                 LONG dx = static_cast<LONG>(mouseAccumX);
                 LONG dy = static_cast<LONG>(mouseAccumY);
                 if (dx != 0 || dy != 0) {

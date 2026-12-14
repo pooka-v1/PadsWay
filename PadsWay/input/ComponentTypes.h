@@ -51,7 +51,7 @@ struct VirtualStickSlot  { StickSlotId slot;               };  // → StickAccum
 struct VirtualKeyboard   { std::vector<uint8_t> keys;      };
 struct VirtualMacro      { std::string name;               };
 struct VirtualMouseClick { MouseButton button;             };
-struct VirtualMouseMove  { MouseAxis axis; float speed; bool invert = false; };  // proportional
+struct VirtualMouseMove  { MouseAxis axis; float speed; bool invert = false; };  // speed: px/s at full
 struct VirtualBot        { std::string name;               };
 struct VirtualPassthrough{                                 };  // routes to natural equivalent
 

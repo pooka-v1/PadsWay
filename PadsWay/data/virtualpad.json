@@ -27,6 +27,8 @@
             "dpad_right"
         ],
         "stick_select_threshold": 0.85,
-        "stick_hold_ms": 2000
+        "stick_hold_ms": 2000,
+        "mouse_speed_min": 100,
+        "mouse_speed_max": 18000
     }
 }

@@ -48,6 +48,15 @@ enum class HalfAxisActionType {
     Ranges          // { "ranges": [...] }             — ranged actions
 };
 
+// Default MouseMove speed: cursor pixels per second at full deflection. Time-based, so the same
+// value feels the same on every pad regardless of its report rate (100 Hz BT vs 1000 Hz USB).
+inline constexpr float kDefaultMouseSpeed = 6000.0f;
+// Default range of the editor's MouseMove speed slider (px/s). Overridable in virtualpad.json
+// (pad_configurations.mouse_speed_min/max): pixels scale with the monitor, so a 4K screen may
+// need a higher ceiling than a 1080p one.
+inline constexpr float kDefaultMouseSpeedMin = 100.0f;
+inline constexpr float kDefaultMouseSpeedMax = 18000.0f;
+
 // One action bound to a single half-axis direction.
 // Key in ControllerConfig::axis_actions: "<virtual_axis>_pos" or "<virtual_axis>_neg"
 // e.g. "left_x_pos", "right_y_neg"
@@ -60,7 +69,7 @@ struct HalfAxisAction {
     std::string          outDir;    // Analog: "pos"|"neg" — which virtual half to drive
     float                threshold = 0.5f;   // digital: activation threshold
     float                scale     = 1.0f;   // Analog: output multiplier
-    float                speed     = 15.0f;  // MouseMove: pixels per tick at full deflection
+    float                speed     = kDefaultMouseSpeed;  // MouseMove: px/s at full deflection
     bool                 invert    = false;  // MouseMove: flip this mapping's own sign — independent
                                               // of axis calibration, so it doesn't affect anything
                                               // else that reads the same physical sensor axis
@@ -73,8 +82,7 @@ struct HalfAxisAction {
 struct AxisMapping {
     std::string target;
     bool        invert    = false;
-    float       speed     = 15.0f;    // mouse_x/mouse_y only: pixels per tick at full deflection
-    std::string stickId;              // permanent physical axis ID: "left_x"|"left_y"|"right_x"|"right_y"
+    std::string stickId;             // permanent physical axis ID: "left_x"|"left_y"|"right_x"|"right_y"
     std::string btnNeg;               // btn_dir: virtual button when v < -threshold  (e.g. "l1")
     std::string btnPos;               // btn_dir: virtual button when v > +threshold  (e.g. "r1")
     float       threshold = 0.5f;     // dpad_x/dpad_y/btn_dir activation threshold

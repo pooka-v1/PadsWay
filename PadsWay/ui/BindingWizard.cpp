@@ -856,8 +856,7 @@ void BindingWizard::renderCanvas(int highlightComp) {
 
             const std::string& target = step.mapping.axis_target;
             bool isTrigger    = (target.find("trigger") != std::string::npos);
-            bool isHorizontal = (target.find("_x") != std::string::npos ||
-                                 target == "mouse_x");
+            bool isHorizontal = (target.find("_x") != std::string::npos);
 
             constexpr float kArrowSize = 28.0f;
             constexpr float kGap       = 10.0f;

@@ -43,7 +43,7 @@ struct AssignmentCase {
 
     // MouseMove — whole axis, as the Mapeador assigns it: the source half AND its opposite half.
     std::string  mouseAxis;              // "mouse_x" / "mouse_y"
-    float        mouseSpeed = 15.0f;
+    float        mouseSpeed = kDefaultMouseSpeed;   // px/s at full deflection
     std::string  oppositeSource;         // other half of the source axis ("left_x_neg" for "left_x_pos")
     GamepadState oppositePress;
     int          sourceDxSign = 0;       // expected cursor direction pressing `source` (-1/0/+1, screen
