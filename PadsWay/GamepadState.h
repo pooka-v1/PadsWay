@@ -49,7 +49,8 @@ struct GamepadState {
     float rightX = 0.0f;
     float rightY = 0.0f;
 
-    // --- Mouse movement [-1.0 .. 1.0] (populated when an axis maps to mouse_x/mouse_y) ---
+    // --- Mouse velocity in px/s (sum of MouseMove actions: input * speed). The engine turns it
+    //     into pixels with the real time between frames, so it is report-rate independent. ---
     float mouseX = 0.0f;
     float mouseY = 0.0f;
 

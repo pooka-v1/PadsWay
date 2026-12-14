@@ -294,33 +294,33 @@ Available keys: `alt`, `ctrl`, `shift`, `win`, `tab`, `enter`, `esc`, `space`, `
 
 ---
 
-## Mouse movement from an analog stick
+## Mouse movement from an analog stick or the gyro
 
-Maps a controller axis to the mouse cursor using the special targets `mouse_x` / `mouse_y`:
+Assign it in the Mapper or in a game profile: pick a stick direction (or a gyro axis), choose the
+mouse axis (X/Y) and the speed, and press Assign — both halves of the axis get the mapping, so the
+whole axis drives the cursor. It is stored per half-axis, in `axis_actions` (sticks) or
+`gyro_actions` (gyro):
 
 ```json
-"axes": {
-  "dwZpos": { "target": "mouse_x", "invert": false, "speed": 15 },
-  "dwRpos": { "target": "mouse_y", "invert": false, "speed": 15 }
+"axis_actions": {
+  "right_x_pos": { "target": "mouse_x", "speed": 6000 },
+  "right_x_neg": { "target": "mouse_x", "speed": 6000 },
+  "right_y_pos": { "target": "mouse_y", "speed": 6000 },
+  "right_y_neg": { "target": "mouse_y", "speed": 6000 }
 }
 ```
 
-The `speed` parameter controls pixels per tick (8ms) at full deflection. With `speed: 15` the
-cursor moves ~1875 px/second at full stick — adjust to taste.
+`speed` is the cursor speed in **pixels per second at full deflection** (default 6000). It is
+time-based, so the same profile feels the same on every controller, whatever its report rate.
+Add `"invert": true` to a mapping to reverse its direction.
+The editor's speed slider goes from 100 to 18000 px/s; since pixels depend on the monitor (a 4K
+screen may need more), change that range with `"mouse_speed_min"` / `"mouse_speed_max"` inside
+`"pad_configurations"` in `data/virtualpad.json`.
+**Ctrl+click** the slider to type an exact value — any number, even outside that range.
 
-> **Y-axis inversion**: the screen has Y positive downward, the controller convention has it
-> upward. If the cursor moves in reverse vertically, use `"invert": true` for that axis.
-> Usually the opposite of the value you had for `right_y` with the same physical axis.
-
-### Example — Pro 2 D-mode with mouse on right stick
-
-```json
-"hid_z":  { "target": "mouse_x", "invert": false, "speed": 15 },
-"hid_rz": { "target": "mouse_y", "invert": false, "speed": 15 }
-```
-
-These targets can be used in the base config (`controllers.json`) or as axis overrides
-in a game profile once axis override support is implemented in profiles.
+> **Cursor creeping on its own**: a stick at rest never reads exactly 0. There is no hidden dead
+> zone in the mouse path — raise the stick's dead zone in the input calibration instead (0.04 is
+> enough for a DualSense).
 
 ---
 
@@ -387,9 +387,9 @@ Profiles are **controller-agnostic** — keys use the virtual button name (`phys
     "home": { "type": "keyboard",    "keys": ["alt", "tab"]   },
     "l3":   { "type": "mouse_click", "button": "left"         }
   },
-  "axes": {
-    "right_x": { "target": "mouse_x", "invert": false, "speed": 15 },
-    "right_y": { "target": "mouse_y", "invert": false, "speed": 15 }
+  "axis_actions": {
+    "right_x_pos": { "target": "mouse_x", "speed": 6000 },
+    "right_x_neg": { "target": "mouse_x", "speed": 6000 }
   }
 }
 ```

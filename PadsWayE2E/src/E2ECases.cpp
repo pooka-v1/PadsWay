@@ -167,7 +167,7 @@ void parseTarget(const json& target, const json& row, AssignmentCase& c, const s
         const int  halfSign    = sourceIsPos ? 1 : -1;
         c.kind           = TargetKind::MouseMove;
         c.mouseAxis      = "mouse_" + axis;
-        c.mouseSpeed     = target.value("speed", 15.0f);
+        c.mouseSpeed     = target.value("speed", kDefaultMouseSpeed);
         c.oppositeSource = c.source.substr(0, c.source.size() - 4) + (sourceIsPos ? "_neg" : "_pos");
         c.oppositePress  = pressedOrFail(c.oppositeSource, where);
         // _pos halves push +mouseX / +mouseY; the engine flips Y for the screen (stick up = cursor up).

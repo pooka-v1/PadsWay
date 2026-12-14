@@ -100,10 +100,10 @@ static std::unordered_map<std::string, HalfAxisAction> parseAxisActionsJson(cons
             }
             a.threshold = val.value("threshold", 0.5f);
         } else if (val.contains("target") && !val.contains("type")) {
-            // Proportional mouse: { "target": "mouse_x|mouse_y", "speed": N }
+            // Proportional mouse: { "target": "mouse_x|mouse_y", "speed": N } — N in px/s at full
             a.type   = HalfAxisActionType::MouseMove;
             a.target = val["target"].get<std::string>();
-            a.speed  = val.value("speed", 15.0f);
+            a.speed  = val.value("speed", kDefaultMouseSpeed);
             a.invert = val.value("invert", false);
         } else if (val.contains("type")) {
             std::string type = val["type"].get<std::string>();
@@ -261,7 +261,6 @@ std::vector<ControllerConfig> loadControllerConfigs(const std::string& path) {
             AxisMapping m;
             m.target    = axisJson.at("target").get<std::string>();
             m.invert    = axisJson.value("invert",    false);
-            m.speed     = axisJson.value("speed",     15.0f);
             m.stickId   = axisJson.value("stick_id",  std::string{});
             m.btnNeg    = axisJson.value("btn_neg",   std::string{});
             m.btnPos    = axisJson.value("btn_pos",   std::string{});
@@ -652,6 +651,18 @@ VirtualPadConfig loadVirtualPadConfig(const std::string& path) {
             cfg.gyroSelectThreshold = pc["gyro_select_threshold"].get<float>();
         if (pc.contains("accel_select_threshold") && pc["accel_select_threshold"].is_number())
             cfg.accelSelectThreshold = pc["accel_select_threshold"].get<float>();
+        // Slider range for MouseMove speed. Applied only as a valid pair (0 < min < max), so a
+        // typo can't leave the slider unusable; otherwise the defaults stay.
+        float speedMin = cfg.mouseSpeedMin;
+        float speedMax = cfg.mouseSpeedMax;
+        if (pc.contains("mouse_speed_min") && pc["mouse_speed_min"].is_number())
+            speedMin = pc["mouse_speed_min"].get<float>();
+        if (pc.contains("mouse_speed_max") && pc["mouse_speed_max"].is_number())
+            speedMax = pc["mouse_speed_max"].get<float>();
+        if (speedMin > 0.0f && speedMin < speedMax) {
+            cfg.mouseSpeedMin = speedMin;
+            cfg.mouseSpeedMax = speedMax;
+        }
     }
     return cfg;
 }
@@ -676,7 +687,6 @@ GameProfile loadGameProfile(const std::string& path) {
             AxisMapping m;
             m.target    = val.value("target",   std::string{});
             m.invert    = val.value("invert",    false);
-            m.speed     = val.value("speed",     15.0f);
             m.stickId   = val.value("stick_id",  std::string{});
             m.btnNeg    = val.value("btn_neg",   std::string{});
             m.btnPos    = val.value("btn_pos",   std::string{});
@@ -1268,7 +1278,7 @@ static PhysicalController parsePhysicalController(const json& c) {
     // ── Whole-axis routing → passthrough components ──────────────────────────
     // For stick/trigger targets: add VirtualPassthrough half-axis components so
     // PhysicalController::process() drives them. Skip targets handled by applyAxesResidual
-    // (mouse_x/y, dpad_x/y, trigger_combined, btn_dir) — those stay in the residual path.
+    // (dpad_x/y, trigger_combined, btn_dir) — those stay in the residual path.
     if (c.contains("axes") && c["axes"].is_object()) {
         for (const auto& [source, axisJson] : c["axes"].items()) {
             if (!axisJson.is_object()) continue;

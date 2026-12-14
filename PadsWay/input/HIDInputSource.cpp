@@ -396,8 +396,6 @@ void HIDInputSource::applyAxes(GamepadState& state) {
             if (tl > state.triggerL) state.triggerL = tl;
             if (tr > state.triggerR) state.triggerR = tr;
         }
-        else if (mapping.target == "mouse_x") state.mouseX = v;
-        else if (mapping.target == "mouse_y") state.mouseY = v;
         else if (mapping.target == "dpad_x") {
             state.dpadLeft  = v < -mapping.threshold;
             state.dpadRight = v >  mapping.threshold;
@@ -576,9 +574,8 @@ void HIDInputSource::applyAxesResidual(GamepadState& state) {
         if (mapping.invert) v = -v;
 
         // Targets not handled by PhysicalController::process() — write directly to state.
-        if (mapping.target == "mouse_x") state.mouseX = v;
-        else if (mapping.target == "mouse_y") state.mouseY = v;
-        else if (mapping.target == "dpad_x") {
+        // Mouse movement is not one of them: it only comes from MouseMove half-axis/IMU actions.
+        if (mapping.target == "dpad_x") {
             state.dpadLeft  = v < -mapping.threshold;
             state.dpadRight = v >  mapping.threshold;
         }

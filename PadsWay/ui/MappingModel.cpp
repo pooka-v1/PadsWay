@@ -226,7 +226,6 @@ static json axisMappingToJson(const AxisMapping& m, const std::string& sid) {
     j["target"]    = m.target;
     j["stick_id"]  = sid;
     j["invert"]    = m.invert;
-    j["speed"]     = m.speed;
     j["threshold"] = m.threshold;
     if (!m.btnNeg.empty()) j["btn_neg"] = m.btnNeg;
     if (!m.btnPos.empty()) j["btn_pos"] = m.btnPos;

@@ -296,10 +296,3 @@ Pulsa A repetidamente mientras mantengas el botón físico pulsado.
 "execution": "A*1000/10"
 ```
 
-### Uso del ratón con un analógico
-Permite mover el ratón con el analógico derecho del Pro 2 (pulsaciones de botón aparte)
-```
-        "hid_z":  { "target": "mouse_x", "invert": false, "speed": 15 },
-        "hid_rz": { "target": "mouse_y", "invert": false, "speed": 15 },
-```
-
