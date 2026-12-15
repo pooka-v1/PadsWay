@@ -188,6 +188,7 @@
         }
       ],
       "imu": {
+        "accel_replica_scale": 0.0,
         "accel_scale": 3.0517578125e-05,
         "accel_x_deadzone": 0.0,
         "accel_x_invert": false,
@@ -202,6 +203,7 @@
         "accel_z_max": 0.12999999523162842,
         "accel_z_offset": 19,
         "enabled": true,
+        "gyro_replica_scale": 0.0,
         "gyro_scale": 3.0517578125e-05,
         "gyro_x_deadzone": 0.0,
         "gyro_x_invert": false,
@@ -1034,6 +1036,7 @@
         }
       ],
       "imu": {
+        "accel_replica_scale": 2.0,
         "accel_scale": 3.0517578125e-05,
         "accel_x_deadzone": 0.0,
         "accel_x_invert": false,
@@ -1048,6 +1051,7 @@
         "accel_z_max": 0.11999999731779099,
         "accel_z_offset": 19,
         "enabled": true,
+        "gyro_replica_scale": 1.0,
         "gyro_scale": 3.0517578125e-05,
         "gyro_x_deadzone": 0.0,
         "gyro_x_invert": false,
