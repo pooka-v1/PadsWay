@@ -576,6 +576,62 @@ TEST_CASE("saveProfile saves keyboard override differing only in keys", "[Mappin
     REQUIRE(p.buttons.at("home").keys == std::vector<std::string>{"ctrl", "c"});
 }
 
+TEST_CASE("saveProfile overrides land on their own button when base targets overlap", "[MappingModel]") {
+    auto button = [](const char* physical, const char* target) {
+        ButtonAction action;
+        action.physical = physical;
+        action.name     = target;
+        return action;
+    };
+    ControllerConfig base;
+    base.config_id = "test-pad";
+    base.buttons[2]  = button("a", "a");
+    base.buttons[5]  = button("l1", "touch_btn");
+    base.buttons[6]  = button("r1", "l1");
+    base.buttons[14] = button("touch_btn", "a");
+
+    MappingModel model;
+    model.loadProfile(base, GameProfile{});
+    model.buttonEdits["touch_btn"] = "x";
+    model.buttonEdits["l1"]        = "y";
+
+    const std::string path = "test_tmp_profile_save_overlap.json";
+    model.saveProfile(path, "G", base);
+    auto applied = applyProfile(base, loadGameProfile(path));
+    std::remove(path.c_str());
+
+    CHECK(applied.buttons.at(14).name == "x");
+    CHECK(applied.buttons.at(5).name == "y");
+    CHECK(applied.buttons.at(2).name == "a");     // untouched
+    CHECK(applied.buttons.at(6).name == "l1");    // untouched
+}
+
+TEST_CASE("a profile giving a button its own value back survives reopening and saving", "[MappingModel]") {
+    ControllerConfig base;
+    base.config_id = "test-pad";
+    ButtonAction remapped;
+    remapped.physical = "a";
+    remapped.name     = "b";                      // the Mapper sends A to B
+    base.buttons[2]   = remapped;
+
+    const std::string target = GENERATE(as<std::string>{}, "a", ""); // the profile: A is A again / A does nothing
+    CAPTURE(target);
+    MappingModel model;
+    model.loadProfile(base, GameProfile{});
+    model.buttonEdits["a"] = target;
+
+    const std::string path = "test_tmp_profile_save_identity.json";
+    model.saveProfile(path, "G", base);
+
+    MappingModel reopened;
+    reopened.loadProfile(base, loadGameProfile(path));
+    reopened.saveProfile(path, "G", base);
+    auto applied = applyProfile(base, loadGameProfile(path));
+    std::remove(path.c_str());
+
+    CHECK(applied.buttons.at(2).name == target);
+}
+
 // ---------------------------------------------------------------------------
 // saveProfile — bool return value (callers must check instead of assuming success,
 // see MappingModel.h/.cpp: fixes a bug where a profile silently vanished when

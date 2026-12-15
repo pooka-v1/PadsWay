@@ -112,6 +112,12 @@ inline int findCompByState(const PadLayout& layout, const std::string& stateName
     return -1;
 }
 
+// True if clicking this virtual pad component assigns its `state` as a button: plain buttons, plus
+// the touchpad, whose click is a button target like any other (its surface is not assignable).
+inline bool isVirtualButtonComp(const PadComponent& c) {
+    return c.type == "button" || c.type == "touchpad";
+}
+
 inline void activateState(GamepadState& s, const std::string& name) {
     if      (name == "btnA")      s.btnA      = true;
     else if (name == "btnB")      s.btnB      = true;

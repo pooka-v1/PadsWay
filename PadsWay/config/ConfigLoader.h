@@ -185,6 +185,14 @@ struct GameProfile {
 // file does not exist or has no profile_name field.
 GameProfile loadGameProfile(const std::string& path);
 
+// Bit of the base button that a profile's "buttons" key refers to, or -1. A key is the virtual name
+// the button produces in base (so a profile works across pads); if several produce it, the one with
+// that same physical name wins. Otherwise it is a physical name. "touch_btn" is always physical,
+// and kProfilePhysicalKeyPrefix + name forces it. saveProfile() picks its keys with this function,
+// so whatever it writes lands back on the same button.
+inline constexpr const char* kProfilePhysicalKeyPrefix = "phys:";
+int findProfileButtonBit(const ControllerConfig& base, const std::string& key);
+
 // Returns a copy of base with the profile's button overrides applied.
 // Resolves each virtual Xbox name to the bit that produces it on this controller.
 // Overrides for virtual buttons not produced by this controller are silently ignored.

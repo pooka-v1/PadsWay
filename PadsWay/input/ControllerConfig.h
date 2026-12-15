@@ -212,6 +212,18 @@ struct ImuConfig {
     float accelXMax      = 1.0f;
     float accelYMax      = 1.0f;
     float accelZMax      = 1.0f;
+
+    // Virtual DS4 replica: factors from this pad's gyro / accel units to a DualShock 4's, applied
+    // to the raw (uncalibrated) readings the virtual DS4 receives. 1 = same units as a DS4 (DS4,
+    // DualSense). 0 = never replicate that sensor: the virtual DS4 reads as a pad without it.
+    // Separate because a pad can match the DS4 on one sensor and not the other (8BitDo Pro 3:
+    // same gyro, accel at ~4096/g vs the DS4's ~8192/g -> 2). The accel factor can be read off
+    // the calibration (its max comes from gravity, the same for every pad: 0.25 on a DS4); the
+    // gyro max comes from a hand gesture, only a hint. Model-dependent, hand-edited in
+    // controllers.json ("gyro_replica_scale"/"accel_replica_scale"); the wizard never writes them
+    // and the calibration save merges around them, so they survive the latter (not a wizard re-run).
+    float gyroReplicaScale  = 1.0f;
+    float accelReplicaScale = 1.0f;
 };
 
 // Radial deadzone/max for one analog stick (shared between its X and Y half-axes — see

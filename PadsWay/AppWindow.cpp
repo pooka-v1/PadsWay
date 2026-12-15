@@ -1017,7 +1017,10 @@ void AppWindow::renderPadsTab() {
 
     // Virtual pad: layout follows the active output type (Xbox / DS4), reloaded on hot-swap.
     // The internal model is always Xbox; the DS4 layout just renders the same state with PS
-    // glyphs (its components carry the Xbox "state" binding) and omits touch/gyro (not emitted).
+    // glyphs (its components carry the Xbox "state" binding). "dualshock4_virtual" is the full DS4
+    // layout, touch and gyro included (the virtual state carries their replica, see ARCHITECTURE.md
+    // "Réplica DS4"), with its own colors so it doesn't look like the physical pad. The touchpad
+    // click is assignable like any button (isVirtualButtonComp); the surface and the gyro are not.
     const char* wantVirtualLayout =
         (m_engine.getOutputType() == VirtualOutputType::DualShock)
             ? "dualshock4_virtual" : "xbox_one";

@@ -336,32 +336,48 @@ void MappingModel::reload(const std::vector<ControllerConfig>& configs) {
 // ---------------------------------------------------------------------------
 void MappingModel::loadProfile(const ControllerConfig& base, const GameProfile& profile) {
     configId = base.config_id;
-    reloadFromConfig(applyProfile(base, profile));
+    const ControllerConfig applied = applyProfile(base, profile);
+    reloadFromConfig(applied);
+    // reloadFromConfig() drops identity (A -> A) and empty targets: in a plain config they mean
+    // "nothing to show". Over a base that maps A -> B they are the profile's own choice, so keep
+    // them as edits or the next saveProfile() would silently fall back to the base's B.
+    for (const auto& [bit, action] : applied.buttons) {
+        if (action.physical.empty() || action.type != ButtonActionType::VirtualButton) continue;
+        if (!action.name.empty() && action.name != action.physical) continue;
+        const ButtonAction& baseAction = base.buttons.at(bit);
+        if (baseAction.type != action.type || baseAction.name != action.name)
+            buttonEdits[action.physical] = action.name;
+    }
     contextBotsEdits = profile.context_bots;
 }
 
 // ---------------------------------------------------------------------------
 bool MappingModel::saveProfile(const std::string& path, const std::string& profileName,
                                const ControllerConfig& base) {
-    // Build physShort -> base action + physShort -> virtual output name.
+    // Build physShort -> base action + physShort -> profile key.
     std::unordered_map<std::string, const ButtonAction*> baseByPhys;
-    std::unordered_map<std::string, std::string>         physToVirtual;
+    std::unordered_map<std::string, std::string>         keyByPhys;
     for (const auto& [bit, action] : base.buttons) {
         if (action.physical.empty()) continue;
         baseByPhys[action.physical] = &action;
-        if (action.type == ButtonActionType::VirtualButton && !action.name.empty())
-            physToVirtual[action.physical] = action.name;
+        // Virtual output name first (portable across pads), then physShort — but only if
+        // applyProfile() will resolve that key back to this same button.
+        std::string key = (action.type == ButtonActionType::VirtualButton && !action.name.empty())
+                              ? action.name : action.physical;
+        if (findProfileButtonBit(base, key) != bit) key = action.physical;
+        if (findProfileButtonBit(base, key) != bit) key = kProfilePhysicalKeyPrefix + action.physical;
+        keyByPhys[action.physical] = key;
     }
+    auto profileKey = [&keyByPhys](const std::string& physShort) {
+        auto it = keyByPhys.find(physShort);
+        return it != keyByPhys.end() ? it->second : physShort;
+    };
 
     json buttonsJson = json::object();
 
-    // actionEdits: Macro/KB/Mouse/Trigger — key = virtual output name, or physShort for
-    // extra buttons without a virtual Xbox equivalent (lp, rp, l4, r4).
-    // applyProfile reads both via dual lookup, so physShort is a valid key.
+    // actionEdits: Macro/KB/Mouse/Trigger.
     for (const auto& [physShort, act] : actionEdits) {
         if (physShort.rfind("dpad_", 0) == 0) continue;
-        auto vit = physToVirtual.find(physShort);
-        const std::string& vName = (vit != physToVirtual.end()) ? vit->second : physShort;
 
         json j = actionToJson(act);
 
@@ -369,14 +385,12 @@ bool MappingModel::saveProfile(const std::string& path, const std::string& profi
         if (bit != baseByPhys.end() && actionToJson(*bit->second) == j)
             continue;  // same as base
 
-        if (!j.empty()) buttonsJson[vName] = j;
+        if (!j.empty()) buttonsJson[profileKey(physShort)] = j;
     }
 
-    // buttonEdits: VirtualButton remaps — key = virtual output name, or physShort fallback.
+    // buttonEdits: VirtualButton remaps.
     for (const auto& [physShort, virtShort] : buttonEdits) {
         if (physShort.rfind("dpad_", 0) == 0) continue;
-        auto vit = physToVirtual.find(physShort);
-        const std::string& vName = (vit != physToVirtual.end()) ? vit->second : physShort;
 
         auto bit = baseByPhys.find(physShort);
         if (bit != baseByPhys.end() &&
@@ -384,7 +398,7 @@ bool MappingModel::saveProfile(const std::string& path, const std::string& profi
             bit->second->name == virtShort)
             continue;  // same as base
 
-        buttonsJson[vName] = json{{"virtual", virtShort}};
+        buttonsJson[profileKey(physShort)] = json{{"virtual", virtShort}};
     }
 
     json root;

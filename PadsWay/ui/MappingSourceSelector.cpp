@@ -7,6 +7,16 @@
 // gyro/accel sweep below, not worth sharing via a header for a single constant.
 constexpr float kImuConfirmSec = 0.18f;
 
+// Paso 2: can the button just pressed on the physical pad be assigned as a target? The touchpad
+// click is decided by the virtual pad on screen (only the DS4 one has it), not by the user's
+// accepted_xbox_buttons list, which describes the Xbox set.
+static bool isAssignableTarget(const std::string& virtShort, const PadView& virt,
+                               const std::vector<std::string>& acceptedXbox) {
+    if (virtShort == "touch_btn") return findCompByState(virt.getLayout(), "btnTouch") >= 0;
+    for (const auto& s : acceptedXbox) if (virtShort == s) return true;
+    return false;
+}
+
 // ---------------------------------------------------------------------------
 void MappingSourceSelector::update(const PadView& phys, const MappingModel& model,
                                     MappingSelection& sel, const GamepadState& physNow,
@@ -442,6 +452,12 @@ void MappingSourceSelector::assignNonTriggerTarget(const PadView& phys, const Pa
                 if (!st.empty()) candidateStates.push_back(st);
             }
         }
+        // Not while navigating the touch editor's top level: a firm touch there would bind the
+        // click to itself and close the editor. Without a touch on the virtual pad it is not a
+        // candidate at all, since an invalid press can clear the current assignment (see below).
+        else if (c.type == "touchpad" && !isTouchTopLevelNav &&
+                 isAssignableTarget(stateToShort(c.state), virt, acceptedXbox))
+            candidateStates.push_back(c.state);
     }
     for (const auto& compState : candidateStates) {
         bool wasActive = isStateActive(sel.h9PrevPhysState, compState);
@@ -449,8 +465,7 @@ void MappingSourceSelector::assignNonTriggerTarget(const PadView& phys, const Pa
         if (!isActive || wasActive) continue;
 
         std::string virtShort = stateToShort(compState);
-        bool valid = false;
-        for (const auto& s : acceptedXbox) if (virtShort == s) { valid = true; break; }
+        bool valid = isAssignableTarget(virtShort, virt, acceptedXbox);
 
         // ── Touch editor mode navigator — see isTouchTopLevelNav above. Checked before
         // the touch zone/gesture and generic Botón paths below, so A never falls into
@@ -883,12 +898,13 @@ void MappingSourceSelector::assignTriggerTarget(const PadView& phys, const PadVi
                 if (!st.empty()) candStates.push_back(st);
             }
         }
+        else if (c.type == "touchpad" && isAssignableTarget(stateToShort(c.state), virt, acceptedXbox))
+            candStates.push_back(c.state);
     }
     for (const auto& cState : candStates) {
         if (!isStateActive(physNow, cState) || isStateActive(sel.h9PrevPhysState, cState)) continue;
         std::string vShort = stateToShort(cState);
-        bool valid = false;
-        for (const auto& s : acceptedXbox) if (vShort == s) { valid = true; break; }
+        bool valid = isAssignableTarget(vShort, virt, acceptedXbox);
         if (!valid) { sel.h9ErrorTimer = 2.0f; break; }
         auto it = model.trigActionEdits.find(sel.triggerSrc);
         bool already = (it != model.trigActionEdits.end() &&

@@ -403,6 +403,8 @@ std::vector<ControllerConfig> loadControllerConfigs(const std::string& path) {
             cfg.imu.accelXMax      = im.value("accel_x_max", 1.0f);
             cfg.imu.accelYMax      = im.value("accel_y_max", 1.0f);
             cfg.imu.accelZMax      = im.value("accel_z_max", 1.0f);
+            cfg.imu.gyroReplicaScale  = im.value("gyro_replica_scale", 1.0f);
+            cfg.imu.accelReplicaScale = im.value("accel_replica_scale", 1.0f);
         }
 
         result.push_back(std::move(cfg));
@@ -779,27 +781,33 @@ static void removeSlotSource(
     }
 }
 
+int findProfileButtonBit(const ControllerConfig& base, const std::string& key) {
+    auto bitOfPhysical = [&base](const std::string& physical) {
+        for (const auto& [bit, action] : base.buttons)
+            if (!action.physical.empty() && action.physical == physical) return bit;
+        return -1;
+    };
+    const std::string prefix = kProfilePhysicalKeyPrefix;
+    if (key.rfind(prefix, 0) == 0) return bitOfPhysical(key.substr(prefix.size()));
+    // "touch_btn" names the touchpad click itself, never a button the base config sends there.
+    if (key == "touch_btn") return bitOfPhysical(key);
+
+    int virtualBit = -1;
+    for (const auto& [bit, action] : base.buttons) {
+        if (action.type != ButtonActionType::VirtualButton || action.name != key) continue;
+        if (action.physical == key) return bit;
+        if (virtualBit == -1 || bit < virtualBit) virtualBit = bit;   // map order is not stable
+    }
+    // Fallback for buttons without a virtual Xbox equivalent (lp, rp, l4, r4…)
+    return virtualBit != -1 ? virtualBit : bitOfPhysical(key);
+}
+
 ControllerConfig applyProfile(const ControllerConfig& base, const GameProfile& profile) {
     ControllerConfig result = base;
 
     // ── Buttons ──────────────────────────────────────────────────────────────
-    std::unordered_map<std::string, int> virtualToBit;
-    for (const auto& [bit, action] : base.buttons)
-        if (action.type == ButtonActionType::VirtualButton && !action.name.empty())
-            virtualToBit[action.name] = bit;
-
-    // Fallback for buttons without a virtual Xbox equivalent (lp, rp, l4, r4, touch…)
-    std::unordered_map<std::string, int> physShortToBit;
-    for (const auto& [bit, action] : base.buttons)
-        if (!action.physical.empty())
-            physShortToBit[action.physical] = bit;
-
     for (const auto& [key, override_action] : profile.buttons) {
-        int targetBit = -1;
-        if (auto it = virtualToBit.find(key); it != virtualToBit.end())
-            targetBit = it->second;
-        else if (auto it = physShortToBit.find(key); it != physShortToBit.end())
-            targetBit = it->second;
+        const int targetBit = findProfileButtonBit(base, key);
         if (targetBit == -1) continue;
         const ButtonAction& baseAct = base.buttons.at(targetBit);
         // Keep stick slot sources in sync with the overridden assignment.
@@ -936,6 +944,7 @@ static std::optional<ButtonId> virtualNameToButtonId(const std::string& name) {
     if (name == "select" || name == "back") return ButtonId::Back;
     if (name == "start")                    return ButtonId::Start;
     if (name == "home")                     return ButtonId::Home;
+    if (name == "touch_btn")                return ButtonId::Touch;
     return std::nullopt;
 }
 
@@ -1363,6 +1372,8 @@ void rebuildPhysicalControllerFromConfig(PhysicalController& pc, const Controlle
     pc.accelXCalib = { cfg.imu.accelXDeadzone, cfg.imu.accelXMax };
     pc.accelYCalib = { cfg.imu.accelYDeadzone, cfg.imu.accelYMax };
     pc.accelZCalib = { cfg.imu.accelZDeadzone, cfg.imu.accelZMax };
+    pc.gyroReplicaScale  = cfg.imu.gyroReplicaScale;
+    pc.accelReplicaScale = cfg.imu.accelReplicaScale;
 
     auto setBase = [&](ComponentId id, std::optional<PhysicalComponent> comp) {
         pc.baseLayer[static_cast<size_t>(id)] = std::move(comp);

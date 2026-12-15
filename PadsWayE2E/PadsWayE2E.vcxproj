@@ -104,6 +104,7 @@
     <ClCompile Include="..\PadsWay\macros\Macro.cpp" />
     <ClCompile Include="..\PadsWay\macros\MacroParser.cpp" />
     <ClCompile Include="..\PadsWay\output\HidHideClient.cpp" />
+    <ClCompile Include="..\PadsWay\output\Ds4ReplicaEncoder.cpp" />
     <ClCompile Include="..\PadsWay\output\ViGEmDs4OutputAdapter.cpp" />
     <ClCompile Include="..\PadsWay\output\ViGEmOutputBase.cpp" />
     <ClCompile Include="..\PadsWay\output\ViGEmX360OutputAdapter.cpp" />

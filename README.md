@@ -83,18 +83,33 @@ Pick it from the combo box next to the profile selector in the UI. Switching sho
 dialog and is applied **live**: the virtual pad is unplugged and re-plugged on the fly, so **close
 any running game before switching** or it will lose the controller.
 
-### What the DualShock 4 output does *not* carry
+### Gyroscope, accelerometer and touchpad on the DualShock 4 output
 
-The virtual DS4 reproduces buttons, sticks, d-pad, analog triggers and the PS button. The features
-that are exclusive to a real DualShock 4 are **disabled**:
+Besides buttons, sticks, d-pad, analog triggers and the PS button, the virtual DS4 is a **replica**
+of the physical pad's gyroscope, accelerometer and touchpad (surface with two fingers, and click):
+it sends what the physical sensors read, in the units and layout of a real DualShock 4, so a game
+or emulator reading DS4 motion or touch sees a real DS4.
 
-- the **touchpad** — both the surface (finger XY tracking) **and** the touchpad click,
-- the **gyroscope** and accelerometer (IMU).
+- **Only what is unassigned is replicated.** A gyro/accel half-axis given to an action (mouse,
+  stick, button...) doesn't exist on the virtual pad, same as a physical button bound to something
+  else. The touchpad surface is replicated only while its mode is *Unassigned*; its click, while
+  the click is not bound.
+- **A pad without gyro or touchpad** (Xbox, F310, Zero 2...) sends 0: the virtual DS4 reads as a
+  DS4 lying still and untouched.
+- **Fidelity**: DualShock 4 and DualSense are 1:1. Other pads with a gyro are converted to DS4 axes
+  and scaled by `"gyro_replica_scale"` and `"accel_replica_scale"` in their `"imu"` block of
+  `data/controllers.json` (default 1 = DS4 units; `0` = don't replicate that sensor). The 8BitDo
+  Pro 3 ships with the accelerometer at 2 (it counts half as much per g as a DS4); the Pro 2, with
+  both at 0. Calibration (dead zone/max) does not touch the replica: it only shapes the actions
+  you assign.
+- The battery always reads full, on cable. Rumble and lightbar are not carried yet.
+- Needs ViGEmBus 1.17 or later; with an older one the virtual DS4 works without motion or touch.
 
-The internal model is always Xbox, so there is no source for that data. Accordingly, the
-virtual-pad view for the DS4 shows the touchpad and gyroscope as non-assignable decoration only.
-(The DS4 output adapter does wire the touchpad-click bit, but nothing feeds it and it has no use
-today — see *Ideas*; it would only matter for an eventual PS4 emulator.)
+The virtual-pad view for the DS4 (in blue, so it doesn't look like the physical one) shows the
+replica live (gyroscope and fingers on the touchpad).
+The gyroscope and the touchpad surface can't be assigned on the virtual side: the replica is
+automatic. The **touchpad click** can: it is one more virtual button, and any button, d-pad
+direction, trigger, half-axis, range, gesture or zone can drive it (DualShock output only).
 
 ### Configuration — `data/virtualpad.json`
 
@@ -575,9 +590,9 @@ Each gyro/accel axis behaves as two half-axes (e.g. Pitch+ / Pitch-), assignable
     `mouse_y` targets as an analog stick (e.g. aiming). Has its own invert, independent of the
     mouse invert used for stick-driven mouse movement.
 
-> The DualShock 4's virtual output does **not** carry gyro/accel data (see *Virtual output type*
-> above) — IMU mapping only affects what PadsWay sends to macros/keyboard/mouse/bots/the virtual
-> pad, it does not forward raw IMU data downstream.
+> With the DualShock 4 output, the half-axes you leave unassigned reach the virtual DS4 as its own
+> gyro/accel (see *Gyroscope, accelerometer and touchpad on the DualShock 4 output* above). The
+> Xbox output has no IMU: there, only the actions you assign have any effect.
 
 ---
 

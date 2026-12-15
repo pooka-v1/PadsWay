@@ -281,6 +281,26 @@ TEST_CASE("applyProfile applies override via physShort fallback (extra buttons)"
     REQUIRE(result.buttons.at(5).physical == "lp");
 }
 
+TEST_CASE("findProfileButtonBit resolves keys when several buttons share a target", "[ConfigLoader]") {
+    auto button = [](const char* physical, const char* target) {
+        ButtonAction action;
+        action.physical = physical;
+        action.name     = target;
+        return action;
+    };
+    ControllerConfig base;
+    base.buttons[2]  = button("a", "a");
+    base.buttons[5]  = button("l1", "touch_btn");
+    base.buttons[6]  = button("r1", "l1");
+    base.buttons[14] = button("touch_btn", "a");
+
+    CHECK(findProfileButtonBit(base, "a") == 2);             // not the touch, also sent to A
+    CHECK(findProfileButtonBit(base, "touch_btn") == 14);    // not L1, sent to the touch click
+    CHECK(findProfileButtonBit(base, "l1") == 6);            // the button that produces L1
+    CHECK(findProfileButtonBit(base, "phys:l1") == 5);       // the physical L1
+    CHECK(findProfileButtonBit(base, "lp") == -1);
+}
+
 TEST_CASE("loadPhysicalControllers returns empty for nonexistent file", "[ConfigLoader]") {
     // Same optional-file contract as loadControllerConfigs (v0.18): no throw on a missing file.
     auto result = loadPhysicalControllers("__nonexistent_abc__.json");
@@ -1046,6 +1066,56 @@ TEST_CASE("rebuildPhysicalControllerFromConfig copies gyro/accel deadzone+max ca
     REQUIRE(pc.accelZCalib.max      == Catch::Approx(0.95f));
 }
 
+TEST_CASE("gyro/accel replica scales load into ImuConfig and reach the PhysicalController", "[ConfigLoader][Ds4Replica]") {
+    const std::string path = "test_tmp_replica_scale.json";
+    { std::ofstream f(path); f << R"({
+        "controllers": [
+            { "config_id": "with-scale", "ids": [ { "vid": "0x1234", "pid": "0x0001" } ],
+              "source_name": "A", "mode": "hid", "buttons": {}, "axes": {},
+              "imu": { "enabled": true, "gyro_replica_scale": 0.0, "accel_replica_scale": 2.0 } },
+            { "config_id": "default-scale", "ids": [ { "vid": "0x1234", "pid": "0x0002" } ],
+              "source_name": "B", "mode": "hid", "buttons": {}, "axes": {},
+              "imu": { "enabled": true } }
+        ]
+    })"; }
+
+    auto configs = loadControllerConfigs(path);
+    std::remove(path.c_str());
+    REQUIRE(configs.size() == 2);
+    REQUIRE(configs[0].imu.gyroReplicaScale  == Catch::Approx(0.0f));   // gyro excluded
+    REQUIRE(configs[0].imu.accelReplicaScale == Catch::Approx(2.0f));
+    REQUIRE(configs[1].imu.gyroReplicaScale  == Catch::Approx(1.0f));   // DS4 units by default
+    REQUIRE(configs[1].imu.accelReplicaScale == Catch::Approx(1.0f));
+
+    PhysicalController pc;
+    rebuildPhysicalControllerFromConfig(pc, configs[0]);
+    REQUIRE(pc.gyroReplicaScale  == Catch::Approx(0.0f));
+    REQUIRE(pc.accelReplicaScale == Catch::Approx(2.0f));
+}
+
+TEST_CASE("saveCalibration keeps hand-edited replica scales", "[ConfigLoader][Ds4Replica]") {
+    const std::string path = "test_tmp_savecalib_replica_scale.json";
+    { std::ofstream f(path); f << R"({
+        "controllers": [{
+            "config_id": "test-controller",
+            "ids": [ { "vid": "0x1234", "pid": "0x5678" } ],
+            "source_name": "TestController",
+            "mode": "hid",
+            "buttons": {},
+            "axes": {},
+            "imu": { "enabled": true, "gyro_replica_scale": 0.5, "accel_replica_scale": 2.0 }
+        }]
+    })"; }
+
+    saveCalibration(path, "test-controller", {}, {}, {}, {}, ImuConfig{}, TouchpadConfig{}, {});
+
+    auto configs = loadControllerConfigs(path);
+    std::remove(path.c_str());
+    REQUIRE(configs.size() == 1);
+    REQUIRE(configs[0].imu.gyroReplicaScale  == Catch::Approx(0.5f));
+    REQUIRE(configs[0].imu.accelReplicaScale == Catch::Approx(2.0f));
+}
+
 TEST_CASE("rebuildPhysicalControllerFromConfig copies stick/trigger calibration", "[ConfigLoader]") {
     ControllerConfig cfg;
     cfg.leftStickCalib = {0.1f, 0.9f};
@@ -1266,6 +1336,26 @@ TEST_CASE("rebuildPhysicalControllerFromConfig resets cleared trigger to passthr
     const auto* pt = std::get_if<PhysicalTrigger>(&*trig);
     REQUIRE(pt != nullptr);
     REQUIRE(pt->axis.ranges.empty());  // passthrough again
+}
+
+TEST_CASE("rebuildPhysicalControllerFromConfig resolves touch_btn as a virtual button target",
+          "[ConfigLoader][Ds4Replica]") {
+    ControllerConfig cfg;
+    ButtonAction action;
+    action.physical = "a";
+    action.name     = "touch_btn";
+    cfg.buttons[1]  = action;
+
+    PhysicalController pc;
+    rebuildPhysicalControllerFromConfig(pc, cfg);
+
+    const auto& slot = pc.baseLayer[static_cast<size_t>(ComponentId::BtnA)];
+    REQUIRE(slot.has_value());
+    const auto* button = std::get_if<PhysicalButton>(&*slot);
+    REQUIRE(button != nullptr);
+    const auto* target = std::get_if<VirtualButton>(&button->target);
+    REQUIRE(target != nullptr);
+    REQUIRE(target->id == ButtonId::Touch);
 }
 
 TEST_CASE("loadVirtualPadConfig returns defaults for nonexistent file", "[ConfigLoader]") {

@@ -1,6 +1,5 @@
 #include "ComponentTypes.h"
 #include <algorithm>
-#include <functional>
 #include <variant>
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
@@ -32,6 +31,7 @@ static void applyVirtualTarget(const VirtualTarget& vt, float value,
                 case ButtonId::Back:  out.btnBack  = true; break;
                 case ButtonId::Start: out.btnStart = true; break;
                 case ButtonId::Home:  out.btnHome  = true; break;
+                case ButtonId::Touch: out.btnTouch = true; break;
             }
         } else if constexpr (std::is_same_v<T, VirtualDpadDir>) {
             if (value <= 0.0f) return;
@@ -239,24 +239,32 @@ void PhysicalTouchpad::process(const GamepadState& physical, GamepadState& out,
     float t2x = applyTouchAxisCalib(physical.touch2X, cfg.xMax);
     float t2y = applyTouchAxisCalib(physical.touch2Y, cfg.yMax);
 
-    // Pass touchpad state through (shaped).
-    // Mouse-mode routing (touchDelta -> mouse movement) is handled by the input source's
-    // applyTouchpad(), on the raw reading — unaffected by this shaping. Analog-mode routing
-    // (stick accumulator) is handled below.
-    out.btnTouch    = physical.btnTouch;
-    out.touch1Active = physical.touch1Active;
-    out.touch1X     = t1x;
-    out.touch1Y     = t1y;
-    out.touch2Active = physical.touch2Active;
-    out.touch2X     = t2x;
-    out.touch2Y     = t2y;
+    // Virtual DS4 replica of the surface: the raw finger positions (what a DS4 would report, not
+    // the xMax/yMax-shaped ones), only while the surface is unassigned. Any surface mode (Mouse,
+    // Analog, Gesture, Zones) gives the surface to other actions, so the virtual pad reads as
+    // untouched — like a physical button bound to something else. Read only by the DS4 output
+    // adapter. Mouse-mode routing (touchDelta -> mouse movement) is handled by the input source's
+    // applyTouchpad(), on the raw reading. Analog-mode routing (stick accumulator) is below.
+    // Both branches write every field: the input source's applyTouchpad() has already put the raw
+    // touch into `out` before process() runs, so the assigned case must clear it explicitly.
+    const bool replicateSurface = cfg.surfaceMode == TouchpadSurfaceMode::Unassigned;
+    out.touch1Active = replicateSurface && physical.touch1Active;
+    out.touch1X      = replicateSurface ? physical.touch1X : 0.0f;
+    out.touch1Y      = replicateSurface ? physical.touch1Y : 0.0f;
+    out.touch2Active = replicateSurface && physical.touch2Active;
+    out.touch2X      = replicateSurface ? physical.touch2X : 0.0f;
+    out.touch2Y      = replicateSurface ? physical.touch2Y : 0.0f;
     out.touchDeltaX = physical.touchDeltaX;
     out.touchDeltaY = physical.touchDeltaY;
 
-    // Boton channel: apply the assigned virtual target on top of the raw passthrough above —
-    // same mechanism PhysicalButton uses. VirtualPassthrough (default/unbound) is a no-op here,
-    // same as everywhere else applyVirtualTarget is used.
-    if (physical.btnTouch) applyVirtualTarget(clickTarget, 1.0f, out, left, right, gyro);
+    // Boton channel: unbound (VirtualPassthrough), the click replicates as the virtual DS4's
+    // touchpad click; bound, it fires its target instead and the virtual click stays released —
+    // same rule as PhysicalButton. Only ever sets btnTouch, never clears it: another component
+    // bound to ButtonId::Touch may have pressed it already this frame (`out` starts zeroed).
+    if (physical.btnTouch) {
+        if (std::holds_alternative<VirtualPassthrough>(clickTarget)) out.btnTouch = true;
+        else applyVirtualTarget(clickTarget, 1.0f, out, left, right, gyro);
+    }
 
     // Analog channel: the surface behaves as a real analog stick — absolute finger position,
     // recentered on the surface's own geometric middle, feeds the chosen stick's accumulator
@@ -339,66 +347,65 @@ void PhysicalTouchpad::process(const GamepadState& physical, GamepadState& out,
 
 // ─── PhysicalGyro ─────────────────────────────────────────────────────────────
 
-void PhysicalGyro::process(const GamepadState& physical, GamepadState& out,
+// Positive part of a signed reading: the magnitude one half-axis carries (0 for the other half).
+static float positivePart(float signedValue) {
+    return signedValue > 0.0f ? signedValue : 0.0f;
+}
+
+void PhysicalGyro::process(const GamepadState& calibrated, const GamepadState& raw,
+                            float replicaScale, GamepadState& out,
                             StickAccumulator& left, StickAccumulator& right,
                             GyroAccumulator& gyro) const {
-    // Per-axis passthrough or remapped output via RangedHalfAxis.
-    out.gyroActive = physical.gyroActive;
-    if (!physical.gyroActive) return;
+    // Per-axis passthrough (replica) or remapped output via RangedHalfAxis.
+    out.gyroActive = calibrated.gyroActive;
+    if (!calibrated.gyroActive) return;
 
     // dirSign: which way VirtualMouseMove should push the cursor for this half-axis. Neg
-    // half-axes carry the magnitude of the negative reading (always >=0, see rawSigned below),
+    // half-axes carry the magnitude of the negative reading (always >=0, see positivePart),
     // so without this the sign information is lost and MouseMove would push the same direction
     // for both halves of the axis — see PhysicalAnalogDir::process()'s identical reasoning.
-    auto applyHalf = [&](const RangedHalfAxis& rha, float rawSigned, float dirSign,
-                          std::function<void(float)> passthroughFn) {
-        float halfVal = rawSigned > 0.0f ? rawSigned : 0.0f;
-        applyRangedHalfAxis(rha, halfVal, passthroughFn, out, left, right, gyro, dirSign);
+    // replicaHalf: what this half writes when unassigned — the raw reading in DS4 units, see the
+    // comment above PhysicalGyro in ComponentTypes.h.
+    auto applyHalf = [&](const RangedHalfAxis& rha, float calibratedSigned, float dirSign,
+                          float replicaHalf, float& accumHalf) {
+        applyRangedHalfAxis(rha, positivePart(calibratedSigned),
+                            [&](float) { accumHalf = std::max(accumHalf, replicaHalf); },
+                            out, left, right, gyro, dirSign);
     };
 
-    applyHalf(xPos, physical.gyroX, 1.0f,
-              [&](float v) { gyro.xPos = std::max(gyro.xPos, v); });
-    applyHalf(xNeg, -physical.gyroX, -1.0f,
-              [&](float v) { gyro.xNeg = std::max(gyro.xNeg, v); });
-    applyHalf(yPos, physical.gyroY, 1.0f,
-              [&](float v) { gyro.yPos = std::max(gyro.yPos, v); });
-    applyHalf(yNeg, -physical.gyroY, -1.0f,
-              [&](float v) { gyro.yNeg = std::max(gyro.yNeg, v); });
-    applyHalf(zPos, physical.gyroZ, 1.0f,
-              [&](float v) { gyro.zPos = std::max(gyro.zPos, v); });
-    applyHalf(zNeg, -physical.gyroZ, -1.0f,
-              [&](float v) { gyro.zNeg = std::max(gyro.zNeg, v); });
+    applyHalf(xPos,  calibrated.gyroX,  1.0f, positivePart( raw.gyroX * replicaScale), gyro.xPos);
+    applyHalf(xNeg, -calibrated.gyroX, -1.0f, positivePart(-raw.gyroX * replicaScale), gyro.xNeg);
+    applyHalf(yPos,  calibrated.gyroY,  1.0f, positivePart( raw.gyroY * replicaScale), gyro.yPos);
+    applyHalf(yNeg, -calibrated.gyroY, -1.0f, positivePart(-raw.gyroY * replicaScale), gyro.yNeg);
+    applyHalf(zPos,  calibrated.gyroZ,  1.0f, positivePart( raw.gyroZ * replicaScale), gyro.zPos);
+    applyHalf(zNeg, -calibrated.gyroZ, -1.0f, positivePart(-raw.gyroZ * replicaScale), gyro.zNeg);
 }
 
 // ─── PhysicalAccel ─────────────────────────────────────────────────────────────
 
-void PhysicalAccel::process(const GamepadState& physical, GamepadState& out,
+void PhysicalAccel::process(const GamepadState& calibrated, const GamepadState& raw,
+                             float replicaScale, GamepadState& out,
                              StickAccumulator& left, StickAccumulator& right,
                              GyroAccumulator& accel) const {
-    // Per-axis passthrough or remapped output via RangedHalfAxis. Same shape as
+    // Per-axis passthrough (replica) or remapped output via RangedHalfAxis. Same shape as
     // PhysicalGyro::process() — see the struct comment for the axis-letter caveat.
-    out.accelActive = physical.accelActive;
-    if (!physical.accelActive) return;
+    out.accelActive = calibrated.accelActive;
+    if (!calibrated.accelActive) return;
 
-    // dirSign — see the identical comment in PhysicalGyro::process().
-    auto applyHalf = [&](const RangedHalfAxis& rha, float rawSigned, float dirSign,
-                          std::function<void(float)> passthroughFn) {
-        float halfVal = rawSigned > 0.0f ? rawSigned : 0.0f;
-        applyRangedHalfAxis(rha, halfVal, passthroughFn, out, left, right, accel, dirSign);
+    // dirSign and replicaHalf — see the identical comments in PhysicalGyro::process().
+    auto applyHalf = [&](const RangedHalfAxis& rha, float calibratedSigned, float dirSign,
+                          float replicaHalf, float& accumHalf) {
+        applyRangedHalfAxis(rha, positivePart(calibratedSigned),
+                            [&](float) { accumHalf = std::max(accumHalf, replicaHalf); },
+                            out, left, right, accel, dirSign);
     };
 
-    applyHalf(xPos, physical.accelX, 1.0f,
-              [&](float v) { accel.xPos = std::max(accel.xPos, v); });
-    applyHalf(xNeg, -physical.accelX, -1.0f,
-              [&](float v) { accel.xNeg = std::max(accel.xNeg, v); });
-    applyHalf(yPos, physical.accelY, 1.0f,
-              [&](float v) { accel.yPos = std::max(accel.yPos, v); });
-    applyHalf(yNeg, -physical.accelY, -1.0f,
-              [&](float v) { accel.yNeg = std::max(accel.yNeg, v); });
-    applyHalf(zPos, physical.accelZ, 1.0f,
-              [&](float v) { accel.zPos = std::max(accel.zPos, v); });
-    applyHalf(zNeg, -physical.accelZ, -1.0f,
-              [&](float v) { accel.zNeg = std::max(accel.zNeg, v); });
+    applyHalf(xPos,  calibrated.accelX,  1.0f, positivePart( raw.accelX * replicaScale), accel.xPos);
+    applyHalf(xNeg, -calibrated.accelX, -1.0f, positivePart(-raw.accelX * replicaScale), accel.xNeg);
+    applyHalf(yPos,  calibrated.accelY,  1.0f, positivePart( raw.accelY * replicaScale), accel.yPos);
+    applyHalf(yNeg, -calibrated.accelY, -1.0f, positivePart(-raw.accelY * replicaScale), accel.yNeg);
+    applyHalf(zPos,  calibrated.accelZ,  1.0f, positivePart( raw.accelZ * replicaScale), accel.zPos);
+    applyHalf(zNeg, -calibrated.accelZ, -1.0f, positivePart(-raw.accelZ * replicaScale), accel.zNeg);
 }
 
 // ─── PhysicalController::process() ───────────────────────────────────────────
@@ -409,8 +416,9 @@ void PhysicalController::process(const GamepadState& physical, GamepadState& out
     GyroAccumulator  accumAccel;
 
     // Gyro/accel readings with per-axis deadzone/max applied — see ARCHITECTURE.md
-    // "Calibracion de entrada". PhysicalGyro/PhysicalAccel read from this copy instead of
-    // `physical` directly; everything else (buttons, touchpad, ...) keeps using the raw state.
+    // "Calibracion de entrada". PhysicalGyro/PhysicalAccel drive their assigned actions from this
+    // copy (their replica passthrough reads `physical`); everything else (buttons, touchpad, ...)
+    // keeps using the raw state.
     GamepadState shapedPhysical = physical;
     shapedPhysical.gyroX  = applyDeadzoneMaxSigned(physical.gyroX,  gyroXCalib.deadzone,  gyroXCalib.max);
     shapedPhysical.gyroY  = applyDeadzoneMaxSigned(physical.gyroY,  gyroYCalib.deadzone,  gyroYCalib.max);
@@ -477,14 +485,18 @@ void PhysicalController::process(const GamepadState& physical, GamepadState& out
             else if constexpr (std::is_same_v<T, PhysicalTouchpad>)
                 c.process(physical, output, accumLeft, accumRight, accumGyro);
             else if constexpr (std::is_same_v<T, PhysicalGyro>)
-                c.process(shapedPhysical, output, accumLeft, accumRight, accumGyro);
+                c.process(shapedPhysical, physical, gyroReplicaScale,
+                          output, accumLeft, accumRight, accumGyro);
             else if constexpr (std::is_same_v<T, PhysicalAccel>)
-                c.process(shapedPhysical, output, accumLeft, accumRight, accumAccel);
+                c.process(shapedPhysical, physical, accelReplicaScale,
+                          output, accumLeft, accumRight, accumAccel);
         }, *opt);
     }
 
     accumLeft .flush(output.leftX,  output.leftY,  leftStickCalib);
     accumRight.flush(output.rightX, output.rightY, rightStickCalib);
+    // Gyro/accel output = virtual DS4 replica of the unassigned half-axes (raw x replica scale),
+    // read only by the DS4 output adapter — see the comment above PhysicalGyro.
     accumGyro .flush(output.gyroX,  output.gyroY, output.gyroZ);
     accumAccel.flush(output.accelX, output.accelY, output.accelZ);
 }

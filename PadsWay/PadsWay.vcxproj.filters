@@ -68,6 +68,9 @@
     <ClCompile Include="output\ViGEmDs4OutputAdapter.cpp">
       <Filter>Archivos de origen</Filter>
     </ClCompile>
+    <ClCompile Include="output\Ds4ReplicaEncoder.cpp">
+      <Filter>Archivos de origen</Filter>
+    </ClCompile>
     <ClCompile Include="output\HidHideClient.cpp">
       <Filter>Archivos de origen</Filter>
     </ClCompile>
@@ -203,6 +206,9 @@
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
     <ClInclude Include="output\ViGEmDs4OutputAdapter.h">
+      <Filter>Archivos de encabezado</Filter>
+    </ClInclude>
+    <ClInclude Include="output\Ds4ReplicaEncoder.h">
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
     <ClInclude Include="Log.h">
