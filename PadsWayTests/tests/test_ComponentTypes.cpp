@@ -587,7 +587,7 @@ TEST_CASE("PhysicalGyro::process inactive frame leaves the accumulator untouched
     StickAccumulator left, right;
     GyroAccumulator  gyroAcc;
 
-    comp.process(physical, out, left, right, gyroAcc);
+    comp.process(physical, physical, 1.0f, out, left, right, gyroAcc);
 
     REQUIRE(out.gyroActive == false);
     REQUIRE(gyroAcc.xPos == Catch::Approx(0.0f));
@@ -602,7 +602,7 @@ TEST_CASE("PhysicalGyro::process positive reading routes to the Pos half only", 
     StickAccumulator left, right;
     GyroAccumulator  gyroAcc;
 
-    comp.process(physical, out, left, right, gyroAcc);
+    comp.process(physical, physical, 1.0f, out, left, right, gyroAcc);
 
     REQUIRE(out.gyroActive == true);
     REQUIRE(gyroAcc.xPos == Catch::Approx(0.7f));
@@ -618,7 +618,7 @@ TEST_CASE("PhysicalGyro::process negative reading routes to the Neg half only", 
     StickAccumulator left, right;
     GyroAccumulator  gyroAcc;
 
-    comp.process(physical, out, left, right, gyroAcc);
+    comp.process(physical, physical, 1.0f, out, left, right, gyroAcc);
 
     REQUIRE(gyroAcc.xPos == Catch::Approx(0.0f));
     REQUIRE(gyroAcc.xNeg == Catch::Approx(0.6f));
@@ -637,7 +637,7 @@ TEST_CASE("PhysicalAccel::process inactive frame leaves the accumulator untouche
     StickAccumulator left, right;
     GyroAccumulator  accelAcc;
 
-    comp.process(physical, out, left, right, accelAcc);
+    comp.process(physical, physical, 1.0f, out, left, right, accelAcc);
 
     REQUIRE(out.accelActive == false);
     REQUIRE(accelAcc.yPos == Catch::Approx(0.0f));
@@ -652,7 +652,7 @@ TEST_CASE("PhysicalAccel::process routes Y axis reading to the accumulator", "[C
     StickAccumulator left, right;
     GyroAccumulator  accelAcc;
 
-    comp.process(physical, out, left, right, accelAcc);
+    comp.process(physical, physical, 1.0f, out, left, right, accelAcc);
 
     REQUIRE(out.accelActive == true);
     REQUIRE(accelAcc.yPos == Catch::Approx(0.4f));
@@ -765,7 +765,12 @@ TEST_CASE("PhysicalController::process applies left stick radial calibration", "
     REQUIRE(output.leftY == Catch::Approx(0.0f));
 }
 
-TEST_CASE("PhysicalController::process applies per-axis gyro calibration before PhysicalGyro sees it", "[ComponentTypes][Calibration]") {
+// ─── PhysicalController::process() — virtual DS4 replica (gyro/accel/touch) ──
+// The output's gyro/accel/touch is what the virtual DS4 reports: the raw reading of the
+// unassigned components (IMU times its per-sensor replica scale), never the calibrated curve, and nothing
+// for a component given to other actions. See the comment above PhysicalGyro.
+
+TEST_CASE("PhysicalController::process gyro replica carries the raw reading, not the calibrated one", "[ComponentTypes][Ds4Replica]") {
     PhysicalController pc;
     pc.gyroXCalib = {0.1f, 0.9f};
     pc[ComponentId::Gyro] = PhysicalGyro{};  // all halves passthrough
@@ -776,27 +781,26 @@ TEST_CASE("PhysicalController::process applies per-axis gyro calibration before 
     GamepadState output;
     pc.process(physical, output);
 
-    float expected = applyDeadzoneMaxSigned(0.55f, 0.1f, 0.9f);
-    REQUIRE(output.gyroX == Catch::Approx(expected).epsilon(0.001f));
+    REQUIRE(output.gyroX == Catch::Approx(0.55f));
 }
 
-TEST_CASE("PhysicalController::process gyro reading inside the deadzone reads exactly 0", "[ComponentTypes][Calibration]") {
+TEST_CASE("PhysicalController::process gyro replica keeps readings inside the calibration deadzone", "[ComponentTypes][Ds4Replica]") {
     PhysicalController pc;
     pc.gyroXCalib = {0.1f, 0.9f};
     pc[ComponentId::Gyro] = PhysicalGyro{};
 
     GamepadState physical;
     physical.gyroActive = true;
-    physical.gyroX = 0.05f;  // below deadzone
+    physical.gyroX = -0.05f;  // below the deadzone: a real DS4 has none, the replica neither
     GamepadState output;
     pc.process(physical, output);
 
-    REQUIRE(output.gyroX == Catch::Approx(0.0f));
+    REQUIRE(output.gyroX == Catch::Approx(-0.05f));
 }
 
-TEST_CASE("PhysicalController::process applies per-axis accel calibration before PhysicalAccel sees it", "[ComponentTypes][Calibration]") {
+TEST_CASE("PhysicalController::process accel replica ignores the calibration max", "[ComponentTypes][Ds4Replica]") {
     PhysicalController pc;
-    pc.accelZCalib = {0.0f, 0.5f};  // max<1 boosts sensitivity, see applyDeadzoneMaxSigned
+    pc.accelZCalib = {0.0f, 0.5f};  // would boost 0.5 to 1.0 for an assigned action
     pc[ComponentId::Accel] = PhysicalAccel{};
 
     GamepadState physical;
@@ -805,5 +809,151 @@ TEST_CASE("PhysicalController::process applies per-axis accel calibration before
     GamepadState output;
     pc.process(physical, output);
 
-    REQUIRE(output.accelZ == Catch::Approx(1.0f));
+    REQUIRE(output.accelZ == Catch::Approx(0.5f));
+}
+
+TEST_CASE("PhysicalController::process applies each sensor's own replica scale", "[ComponentTypes][Ds4Replica]") {
+    PhysicalController pc;
+    pc.gyroReplicaScale  = 1.0f;   // 8BitDo Pro 3: gyro in DS4 units...
+    pc.accelReplicaScale = 2.0f;   // ...accel at half the DS4's counts per g
+    pc[ComponentId::Gyro]  = PhysicalGyro{};
+    pc[ComponentId::Accel] = PhysicalAccel{};
+
+    GamepadState physical;
+    physical.gyroActive  = true;
+    physical.gyroY       = -0.4f;
+    physical.accelActive = true;
+    physical.accelX      = 0.125f;  // 1 g on the Pro 3
+    GamepadState output;
+    pc.process(physical, output);
+
+    REQUIRE(output.gyroY  == Catch::Approx(-0.4f));
+    REQUIRE(output.accelX == Catch::Approx(0.25f));   // 1 g on a DS4
+}
+
+TEST_CASE("PhysicalController::process replica scale 0 leaves the virtual pad without that sensor", "[ComponentTypes][Ds4Replica]") {
+    PhysicalController pc;
+    pc.gyroReplicaScale  = 0.0f;
+    pc.accelReplicaScale = 0.0f;
+    pc[ComponentId::Gyro]  = PhysicalGyro{};
+    pc[ComponentId::Accel] = PhysicalAccel{};
+
+    GamepadState physical;
+    physical.gyroActive  = true;
+    physical.gyroZ       = 0.7f;
+    physical.accelActive = true;
+    physical.accelZ      = 0.25f;
+    GamepadState output;
+    pc.process(physical, output);
+
+    REQUIRE(output.gyroZ  == Catch::Approx(0.0f));
+    REQUIRE(output.accelZ == Catch::Approx(0.0f));
+}
+
+TEST_CASE("PhysicalController::process assigned gyro half is not replicated, its action uses calibration", "[ComponentTypes][Ds4Replica]") {
+    PhysicalController pc;
+    pc.gyroXCalib = {0.0f, 0.5f};          // 0.3 raw -> 0.6 calibrated
+    PhysicalGyro gyro;
+    gyro.xPos.ranges = { Range{0.5f, 1.0f, VirtualButton{ButtonId::A}} };
+    pc[ComponentId::Gyro] = gyro;
+
+    GamepadState physical;
+    physical.gyroActive = true;
+    physical.gyroX = 0.3f;
+    GamepadState output;
+    pc.process(physical, output);
+
+    REQUIRE(output.btnA == true);                     // range evaluated on the calibrated value
+    REQUIRE(output.gyroX == Catch::Approx(0.0f));     // assigned half: absent on the virtual pad
+}
+
+namespace {
+GamepadState physicalWithFingerAndClick() {
+    GamepadState physical;
+    physical.touch1Active = true;
+    physical.touch1X = 0.9f;
+    physical.touch1Y = 0.2f;
+    physical.btnTouch = true;
+    return physical;
+}
+}  // namespace
+
+TEST_CASE("PhysicalController::process unassigned touchpad replicates the raw finger and click", "[ComponentTypes][Ds4Replica]") {
+    PhysicalController pc;
+    TouchpadConfig cfg;
+    cfg.enabled = true;
+    cfg.xMax = 0.5f;                       // shaping must not reach the replica
+    pc[ComponentId::Touchpad] = PhysicalTouchpad{cfg};
+
+    GamepadState output;
+    pc.process(physicalWithFingerAndClick(), output);
+
+    REQUIRE(output.touch1Active == true);
+    REQUIRE(output.touch1X == Catch::Approx(0.9f));
+    REQUIRE(output.touch1Y == Catch::Approx(0.2f));
+    REQUIRE(output.btnTouch == true);
+}
+
+TEST_CASE("PhysicalController::process touchpad surface in use is not replicated", "[ComponentTypes][Ds4Replica]") {
+    PhysicalController pc;
+    TouchpadConfig cfg;
+    cfg.enabled = true;
+    cfg.surfaceMode = TouchpadSurfaceMode::Mouse;
+    pc[ComponentId::Touchpad] = PhysicalTouchpad{cfg};
+
+    GamepadState output;
+    output.touch1Active = true;            // the input source writes the raw touch here first
+    output.touch1X = 0.9f;
+    pc.process(physicalWithFingerAndClick(), output);
+
+    REQUIRE(output.touch1Active == false);
+    REQUIRE(output.touch1X == Catch::Approx(0.0f));
+    REQUIRE(output.btnTouch == true);      // the click channel is independent of the surface
+}
+
+TEST_CASE("PhysicalController::process assigned touchpad click fires its target, not the virtual click", "[ComponentTypes][Ds4Replica]") {
+    PhysicalController pc;
+    TouchpadConfig cfg;
+    cfg.enabled = true;
+    PhysicalTouchpad touchpad{cfg};
+    touchpad.clickTarget = VirtualButton{ButtonId::B};
+    pc[ComponentId::Touchpad] = touchpad;
+
+    GamepadState output;
+    pc.process(physicalWithFingerAndClick(), output);
+
+    REQUIRE(output.btnB == true);
+    REQUIRE(output.btnTouch == false);
+}
+
+TEST_CASE("PhysicalController::process any source can press the virtual touchpad click", "[ComponentTypes][Ds4Replica]") {
+    PhysicalController pc;
+    TouchpadConfig cfg;
+    cfg.enabled = true;
+    pc[ComponentId::Touchpad] = PhysicalTouchpad{cfg};   // click released: must not clear it
+    GamepadState physical;
+
+    SECTION("button") {
+        pc[ComponentId::BtnA] = PhysicalButton{1, VirtualButton{ButtonId::Touch}};
+        physical.btnA = true;
+    }
+    SECTION("trigger range") {
+        RangedHalfAxis axis;
+        axis.ranges = { Range{0.5f, 1.0f, VirtualButton{ButtonId::Touch}} };
+        pc[ComponentId::TriggerL] = PhysicalTrigger{TriggerSide::L, axis};
+        physical.triggerL = 0.8f;
+    }
+    SECTION("gyro half-axis") {
+        PhysicalGyro gyro;
+        gyro.xPos.ranges = { Range{0.5f, 1.0f, VirtualButton{ButtonId::Touch}} };
+        pc[ComponentId::Gyro] = gyro;
+        physical.gyroActive = true;
+        physical.gyroX = 0.8f;
+    }
+
+    GamepadState output;
+    pc.process(physical, output);
+
+    REQUIRE(output.btnTouch == true);
+    REQUIRE(output.btnA == false);
 }

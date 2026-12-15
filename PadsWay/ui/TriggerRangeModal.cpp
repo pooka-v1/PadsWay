@@ -44,7 +44,7 @@ bool TriggerRangeModal::render() {
     static const XboxChoice kChoices[] = {
         {"pad.btn_a","a"},{"pad.btn_b","b"},{"pad.btn_x","x"},{"pad.btn_y","y"},
         {"pad.btn_l1","l1"},{"pad.btn_r1","r1"},{"pad.btn_select","select"},{"pad.btn_start","start"},{"pad.btn_home","home"},
-        {"pad.btn_l3","l3"},{"pad.btn_r3","r3"},
+        {"pad.btn_l3","l3"},{"pad.btn_r3","r3"},{"pad.btn_touch","touch_btn"},
         {"pad.dpad_up","dpad_up"},{"pad.dpad_down","dpad_down"},
         {"pad.dpad_left","dpad_left"},{"pad.dpad_right","dpad_right"},
         {"pad.left_y_pos","left_y_pos"},{"pad.left_y_neg","left_y_neg"},
@@ -53,7 +53,7 @@ bool TriggerRangeModal::render() {
         {"pad.right_x_pos","right_x_pos"},{"pad.right_x_neg","right_x_neg"},
         {"pad.trigger_l","l2"},{"pad.trigger_r","r2"},
     };
-    static const int kNChoices = 25;
+    static const int kNChoices = IM_ARRAYSIZE(kChoices);
 
     std::string hdrStr = m_forKey + "  \xe2\x86\x92  " + tr("action.ranges_header");
     ImGui::TextColored({ 1.0f, 0.86f, 0.0f, 1.0f }, "%s", hdrStr.c_str());

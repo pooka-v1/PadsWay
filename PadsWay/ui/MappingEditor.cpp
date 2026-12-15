@@ -2356,8 +2356,11 @@ void MappingEditor::onPhysDpadHit(PadView& phys, int physHit, ImVec2 mouse) {
 void MappingEditor::onPhysTouchpadHit(PadView& phys, int physHit, ImVec2 mouse) {
     // Zonas: a template is loaded, so the surface behaves like N buttons (one per region) instead
     // of the Boton/Superficie left-right split below. Same toggle-select/deselect shape as that
-    // split, just keyed by region id instead of a bool half.
-    if (m_model.touchSurfaceMode == TouchpadSurfaceMode::Zones && !m_model.touchZones.empty()) {
+    // split, just keyed by region id instead of a bool half. Only while Superficie is already
+    // open, which is when the regions are drawn: otherwise the two icons are what the user sees
+    // and clicks, and an invisible region would make the Boton one unreachable.
+    const bool surfaceOpen = m_sel.physComp == physHit && m_sel.touchSurfaceSelected;
+    if (surfaceOpen && m_model.touchSurfaceMode == TouchpadSurfaceMode::Zones && !m_model.touchZones.empty()) {
         std::string regionId;
         int zoneHit = phys.hitTestZoneRegion(mouse, m_physOrigin, m_model.touchZones, regionId);
         if (zoneHit < 0) return;  // clicked the touchpad but outside every region
@@ -2408,7 +2411,7 @@ void MappingEditor::onVirtHitPhysButton(PadView& phys, PadView& virt, ImVec2 mou
         physShort = stateToShort(selPC.state);
 
     std::string virtShort;
-    if (virtComp.type == "button")
+    if (isVirtualButtonComp(virtComp))
         virtShort = stateToShort(virtComp.state);
     else if (virtComp.type == "stick" && !virtComp.stateClick.empty())
         virtShort = stateToShort(virtComp.stateClick);
@@ -2509,7 +2512,7 @@ void MappingEditor::onVirtHitTouchZone(PadView& virt, ImVec2 mouse) {
     const auto& virtComp = virt.getLayout().components[virtHit];
 
     std::string virtShort;
-    if (virtComp.type == "button")
+    if (isVirtualButtonComp(virtComp))
         virtShort = stateToShort(virtComp.state);
     else if (virtComp.type == "stick" && !virtComp.stateClick.empty())
         virtShort = stateToShort(virtComp.stateClick);
@@ -2596,7 +2599,7 @@ void MappingEditor::onVirtHitTouchGesture(PadView& virt, ImVec2 mouse) {
     const auto& virtComp = virt.getLayout().components[virtHit];
 
     std::string virtShort;
-    if (virtComp.type == "button")
+    if (isVirtualButtonComp(virtComp))
         virtShort = stateToShort(virtComp.state);
     else if (virtComp.type == "stick" && !virtComp.stateClick.empty())
         virtShort = stateToShort(virtComp.stateClick);
@@ -2688,7 +2691,7 @@ void MappingEditor::onVirtHitTriggerSrc(PadView& virt, ImVec2 mouse) {
     ButtonAction act; act.physical = m_sel.triggerSrc;
     bool assigned = false;
 
-    if (virtComp.type == "button") {
+    if (isVirtualButtonComp(virtComp)) {
         const std::string& vState = virtComp.state;
         if (vState == "triggerL" || vState == "triggerR") {
             std::string trigTarget = (vState == "triggerL") ? "l2" : "r2";
@@ -2883,7 +2886,7 @@ void MappingEditor::onVirtHitAxisAction(PadView& phys, PadView& virt, ImVec2 mou
     const auto& virtComp = virt.getLayout().components[virtHit];
     bool assigned = false;
 
-    if (virtComp.type == "button") {
+    if (isVirtualButtonComp(virtComp)) {
         const std::string& vState = virtComp.state;
         if (vState == "triggerL" || vState == "triggerR") {
             std::string trigTarget = (vState == "triggerL") ? "l2" : "r2";
@@ -3007,7 +3010,7 @@ void MappingEditor::onVirtHitGyroAction(PadView& phys, PadView& virt, ImVec2 mou
     const auto& virtComp = virt.getLayout().components[virtHit];
     bool assigned = false;
 
-    if (virtComp.type == "button") {
+    if (isVirtualButtonComp(virtComp)) {
         const std::string& vState = virtComp.state;
         if (vState == "triggerL" || vState == "triggerR") {
             std::string trigTarget = (vState == "triggerL") ? "l2" : "r2";

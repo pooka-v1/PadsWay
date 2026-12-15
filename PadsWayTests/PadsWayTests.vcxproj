@@ -172,6 +172,8 @@
     <ClCompile Include="tests\test_CounterByteDetector.cpp" />
     <ClCompile Include="..\PadsWay\input\BluetoothLink.cpp" />
     <ClCompile Include="tests\test_BluetoothLink.cpp" />
+    <ClCompile Include="..\PadsWay\output\Ds4ReplicaEncoder.cpp" />
+    <ClCompile Include="tests\test_Ds4ReplicaEncoder.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="catch2\catch_amalgamated.hpp" />

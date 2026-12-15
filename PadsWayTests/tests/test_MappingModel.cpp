@@ -576,6 +576,36 @@ TEST_CASE("saveProfile saves keyboard override differing only in keys", "[Mappin
     REQUIRE(p.buttons.at("home").keys == std::vector<std::string>{"ctrl", "c"});
 }
 
+TEST_CASE("saveProfile overrides land on their own button when base targets overlap", "[MappingModel]") {
+    auto button = [](const char* physical, const char* target) {
+        ButtonAction action;
+        action.physical = physical;
+        action.name     = target;
+        return action;
+    };
+    ControllerConfig base;
+    base.config_id = "test-pad";
+    base.buttons[2]  = button("a", "a");
+    base.buttons[5]  = button("l1", "touch_btn");
+    base.buttons[6]  = button("r1", "l1");
+    base.buttons[14] = button("touch_btn", "a");
+
+    MappingModel model;
+    model.loadProfile(base, GameProfile{});
+    model.buttonEdits["touch_btn"] = "x";
+    model.buttonEdits["l1"]        = "y";
+
+    const std::string path = "test_tmp_profile_save_overlap.json";
+    model.saveProfile(path, "G", base);
+    auto applied = applyProfile(base, loadGameProfile(path));
+    std::remove(path.c_str());
+
+    CHECK(applied.buttons.at(14).name == "x");
+    CHECK(applied.buttons.at(5).name == "y");
+    CHECK(applied.buttons.at(2).name == "a");     // untouched
+    CHECK(applied.buttons.at(6).name == "l1");    // untouched
+}
+
 // ---------------------------------------------------------------------------
 // saveProfile — bool return value (callers must check instead of assuming success,
 // see MappingModel.h/.cpp: fixes a bug where a profile silently vanished when

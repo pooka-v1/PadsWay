@@ -128,6 +128,20 @@ TEST_CASE("findCompByState matches button state, stick click and any dpad direct
     CHECK(findCompByState(layout, "btnB") == -1);
 }
 
+TEST_CASE("isVirtualButtonComp accepts buttons and the touchpad click only", "[MappingHelpers]") {
+    PadComponent comp;
+    for (const char* type : { "button", "touchpad" }) {
+        CAPTURE(type);
+        comp.type = type;
+        CHECK(isVirtualButtonComp(comp));
+    }
+    for (const char* type : { "stick", "dpad", "gyro", "decoration" }) {
+        CAPTURE(type);
+        comp.type = type;
+        CHECK_FALSE(isVirtualButtonComp(comp));
+    }
+}
+
 TEST_CASE("findCompByState: stateClick only counts on stick components", "[MappingHelpers]") {
     PadLayout layout;
     PadComponent deco; deco.type = "decoration"; deco.stateClick = "btnR3";

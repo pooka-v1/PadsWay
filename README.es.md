@@ -84,18 +84,34 @@ Se elige en el combo junto al selector de perfil en la UI. Cambiarlo muestra un 
 confirmación y se aplica **en caliente**: el mando virtual se desconecta y reconecta al vuelo, así que
 **cierra cualquier juego abierto antes de cambiar** o perderá el mando.
 
-### Qué NO transmite la salida DualShock 4
+### Giroscopio, acelerómetro y touchpad en la salida DualShock 4
 
-El DS4 virtual reproduce botones, sticks, cruceta, gatillos analógicos y el botón PS. Las
-funciones exclusivas de un DualShock 4 real están **deshabilitadas**:
+Además de botones, sticks, cruceta, gatillos analógicos y el botón PS, el DS4 virtual es una
+**réplica** del giroscopio, el acelerómetro y el touchpad del mando físico (superficie con dos
+dedos, y clic): manda lo que leen los sensores físicos, en las unidades y el formato de un
+DualShock 4 real, así que un juego o emulador que lea movimiento o touch de DS4 ve un DS4 de verdad.
 
-- el **touchpad** — tanto la superficie táctil (seguimiento XY del dedo) **como** el clic del touchpad,
-- el **giroscopio** y el acelerómetro (IMU).
+- **Solo se replica lo que no está asignado.** Un medio eje de gyro/accel asignado a una acción
+  (ratón, stick, botón...) no existe en el mando virtual, igual que un botón físico asignado a otra
+  cosa. La superficie del touchpad se replica solo con el modo *Sin asignar*; su clic, mientras no
+  esté asignado.
+- **Un mando sin giroscopio o sin touchpad** (Xbox, F310, Zero 2...) manda 0: el DS4 virtual se
+  ve como un DS4 quieto y sin tocar.
+- **Fidelidad**: DualShock 4 y DualSense son 1:1. Los demás mandos con gyro se pasan a ejes de DS4
+  y se escalan con `"gyro_replica_scale"` y `"accel_replica_scale"` en su bloque `"imu"` de
+  `data/controllers.json` (por defecto 1 = unidades de DS4; `0` = no replicar ese sensor). El
+  8BitDo Pro 3 viene con el acelerómetro a 2 (cuenta la mitad por g que un DS4); el Pro 2, con
+  los dos a 0. La calibración (zona muerta/máx.) no toca la réplica: solo da forma a las acciones
+  que asignes.
+- La batería se ve siempre llena y con cable. Vibración y barra de luz todavía no.
+- Necesita ViGEmBus 1.17 o posterior; con uno más antiguo el DS4 virtual funciona sin movimiento ni
+  touch.
 
-El modelo interno es siempre Xbox, así que no hay fuente para esos datos. En consecuencia, la vista
-del mando virtual DS4 muestra el touchpad y el giroscopio solo como decoración no asignable.
-(El adaptador de salida DS4 sí cablea el bit del clic del touchpad, pero nada lo alimenta y hoy no
-tiene uso — ver *Ideas*; solo importaría para un eventual emulador de PS4.)
+La vista del mando virtual DS4 (en azul, para no confundirlo con el físico) muestra la réplica en
+vivo (giroscopio y dedos sobre el touchpad).
+El giroscopio y la superficie del touchpad no se pueden asignar en el lado virtual: la réplica es
+automática. El **clic del touchpad** sí: es un botón virtual más, y se le puede asignar cualquier
+botón, cruceta, gatillo, medio eje, rango, gesto o zona (solo tiene efecto con la salida DualShock).
 
 ### Configuración — `data/virtualpad.json`
 
@@ -579,9 +595,9 @@ separado:
     targets `mouse_x`/`mouse_y` que un stick analógico (p. ej. apuntado). Tiene su propia
     inversión, independiente de la inversión de ratón que usa el movimiento de ratón desde stick.
 
-> La salida virtual DualShock 4 **no** transmite datos de gyro/accel (ver *Tipo de salida
-> virtual* más arriba) — el mapeo IMU solo afecta a lo que PadsWay manda a macros/teclado/
-> ratón/bots/el mando virtual, no reenvía los datos IMU en bruto hacia abajo.
+> Con la salida DualShock 4, los medios ejes que dejes sin asignar llegan al DS4 virtual como su
+> propio gyro/accel (ver *Giroscopio, acelerómetro y touchpad en la salida DualShock 4* más
+> arriba). La salida Xbox no tiene IMU: ahí solo cuentan las acciones que asignes.
 
 ---
 

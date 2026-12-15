@@ -29,7 +29,8 @@ enum class ComponentId : uint8_t {
     _Count   // always last — used to dimension the array
 };
 
-enum class ButtonId    : uint8_t { A, B, X, Y, LB, RB, L3, R3, Back, Start, Home };
+// Touch = the virtual DS4's touchpad click; the Xbox output has no equivalent and ignores it.
+enum class ButtonId    : uint8_t { A, B, X, Y, LB, RB, L3, R3, Back, Start, Home, Touch };
 enum class DpadDir     : uint8_t { Up, Down, Left, Right };
 enum class TriggerSide : uint8_t { L, R };
 
@@ -165,7 +166,8 @@ struct GyroAccumulator {
 // Process signature convention:
 //   PhysicalButton / PhysicalDpadDir  → pressed: physical activation state this frame
 //   PhysicalTrigger / PhysicalAnalogDir → value: normalized magnitude [0.0, 1.0]
-//   PhysicalTouchpad / PhysicalGyro   → physical: full physical GamepadState snapshot
+//   PhysicalTouchpad                  → physical: full physical GamepadState snapshot
+//   PhysicalGyro / PhysicalAccel      → calibrated + raw snapshots and the replica scale
 // PhysicalController extracts the right physical value per ComponentId before dispatching.
 
 struct PhysicalButton {
@@ -225,12 +227,18 @@ struct PhysicalTouchpad {
                  StickAccumulator& left, StickAccumulator& right, GyroAccumulator& gyro) const;
 };
 
+// IMU process() inputs: `calibrated` (per-axis deadzone/max applied) drives the actions assigned
+// to each half-axis; an unassigned (passthrough) half copies `raw` times `replicaScale` instead —
+// the virtual DS4 replica, which must carry what the sensor really reads, in DS4 units, not the
+// calibrated curve. An assigned half writes nothing to the accumulator: on the virtual pad that
+// half doesn't exist, like a physical button bound to something else.
 struct PhysicalGyro {
     RangedHalfAxis xPos, xNeg;
     RangedHalfAxis yPos, yNeg;
     RangedHalfAxis zPos, zNeg;
 
-    void process(const GamepadState& physical, GamepadState& out,
+    void process(const GamepadState& calibrated, const GamepadState& raw, float replicaScale,
+                 GamepadState& out,
                  StickAccumulator& left, StickAccumulator& right, GyroAccumulator& gyro) const;
 };
 
@@ -245,7 +253,9 @@ struct PhysicalAccel {
     RangedHalfAxis yPos, yNeg;
     RangedHalfAxis zPos, zNeg;
 
-    void process(const GamepadState& physical, GamepadState& out,
+    // Same inputs as PhysicalGyro::process() — see the comment above PhysicalGyro.
+    void process(const GamepadState& calibrated, const GamepadState& raw, float replicaScale,
+                 GamepadState& out,
                  StickAccumulator& left, StickAccumulator& right, GyroAccumulator& accel) const;
 };
 
@@ -289,6 +299,11 @@ struct PhysicalController {
     // set from ControllerConfig::imu by rebuildPhysicalControllerFromConfig().
     ImuAxisCalibration gyroXCalib, gyroYCalib, gyroZCalib;
     ImuAxisCalibration accelXCalib, accelYCalib, accelZCalib;
+
+    // Virtual DS4 replica: per-sensor unit factors (ImuConfig::gyroReplicaScale/accelReplicaScale),
+    // applied to the raw readings process() copies to the output's gyro/accel. 0 = never replicated.
+    float gyroReplicaScale  = 1.0f;
+    float accelReplicaScale = 1.0f;
 
     // Which ComponentIds act as modifiers (order defines the bit in ModifierMask).
     // Any component type is valid: button, dpad direction, trigger, analog dir, touchpad, gyro.

@@ -164,6 +164,7 @@
     <ClCompile Include="output\ViGEmOutputBase.cpp" />
     <ClCompile Include="output\ViGEmX360OutputAdapter.cpp" />
     <ClCompile Include="output\ViGEmDs4OutputAdapter.cpp" />
+    <ClCompile Include="output\Ds4ReplicaEncoder.cpp" />
     <ClCompile Include="output\HidHideClient.cpp" />
     <ClCompile Include="PadEngine.cpp" />
     <ClCompile Include="PadEngineActionDispatch.cpp" />
@@ -221,6 +222,7 @@
     <ClInclude Include="output\ViGEmOutputBase.h" />
     <ClInclude Include="output\ViGEmX360OutputAdapter.h" />
     <ClInclude Include="output\ViGEmDs4OutputAdapter.h" />
+    <ClInclude Include="output\Ds4ReplicaEncoder.h" />
     <ClInclude Include="Log.h" />
     <ClInclude Include="Paths.h" />
     <ClInclude Include="output\HidHideClient.h" />

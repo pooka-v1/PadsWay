@@ -184,9 +184,9 @@ bool HIDInputSource::read(GamepadState& state) {
         buildPhysicalAxes();
         // Gyro/accel must land in m_physicalState (the "physical" input to process() below),
         // not just in the output `state` — otherwise PhysicalGyro/PhysicalAccel always see
-        // gyroActive/accelActive false and every gyro_actions/accel_actions mapping is a no-op,
-        // even though the widget still shows live motion (it reads the applyIMU(state) call
-        // further down, which stays as-is for the legacy path and as an output passthrough here).
+        // gyroActive/accelActive false and every gyro_actions/accel_actions mapping is a no-op.
+        // The output `state` gets gyro/accel from process() (virtual DS4 replica), not from a
+        // second applyIMU() — that one runs only on the legacy path, further down.
         applyIMU(report, m_physicalState);
 
         // Hat switch → physical state; process() handles virtual output via PhysicalDpadDir.
@@ -280,7 +280,10 @@ bool HIDInputSource::read(GamepadState& state) {
                state.triggerL, state.triggerR, m_lastButtonMask);
     }
 
-    applyIMU     (report, state);
+    // Legacy path only: the component path read the IMU into m_physicalState above, and its
+    // output gyro/accel is the virtual DS4 replica process() resolved (unassigned half-axes
+    // only, in DS4 units) — overwriting it here with the raw reading would undo that.
+    if (!m_hasPhysicalController) applyIMU(report, state);
     applyImuActions();
 
     return true;
