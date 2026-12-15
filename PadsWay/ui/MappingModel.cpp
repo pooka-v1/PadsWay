@@ -336,7 +336,18 @@ void MappingModel::reload(const std::vector<ControllerConfig>& configs) {
 // ---------------------------------------------------------------------------
 void MappingModel::loadProfile(const ControllerConfig& base, const GameProfile& profile) {
     configId = base.config_id;
-    reloadFromConfig(applyProfile(base, profile));
+    const ControllerConfig applied = applyProfile(base, profile);
+    reloadFromConfig(applied);
+    // reloadFromConfig() drops identity (A -> A) and empty targets: in a plain config they mean
+    // "nothing to show". Over a base that maps A -> B they are the profile's own choice, so keep
+    // them as edits or the next saveProfile() would silently fall back to the base's B.
+    for (const auto& [bit, action] : applied.buttons) {
+        if (action.physical.empty() || action.type != ButtonActionType::VirtualButton) continue;
+        if (!action.name.empty() && action.name != action.physical) continue;
+        const ButtonAction& baseAction = base.buttons.at(bit);
+        if (baseAction.type != action.type || baseAction.name != action.name)
+            buttonEdits[action.physical] = action.name;
+    }
     contextBotsEdits = profile.context_bots;
 }
 

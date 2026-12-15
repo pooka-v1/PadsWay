@@ -606,6 +606,32 @@ TEST_CASE("saveProfile overrides land on their own button when base targets over
     CHECK(applied.buttons.at(6).name == "l1");    // untouched
 }
 
+TEST_CASE("a profile giving a button its own value back survives reopening and saving", "[MappingModel]") {
+    ControllerConfig base;
+    base.config_id = "test-pad";
+    ButtonAction remapped;
+    remapped.physical = "a";
+    remapped.name     = "b";                      // the Mapper sends A to B
+    base.buttons[2]   = remapped;
+
+    const std::string target = GENERATE(as<std::string>{}, "a", ""); // the profile: A is A again / A does nothing
+    CAPTURE(target);
+    MappingModel model;
+    model.loadProfile(base, GameProfile{});
+    model.buttonEdits["a"] = target;
+
+    const std::string path = "test_tmp_profile_save_identity.json";
+    model.saveProfile(path, "G", base);
+
+    MappingModel reopened;
+    reopened.loadProfile(base, loadGameProfile(path));
+    reopened.saveProfile(path, "G", base);
+    auto applied = applyProfile(base, loadGameProfile(path));
+    std::remove(path.c_str());
+
+    CHECK(applied.buttons.at(2).name == target);
+}
+
 // ---------------------------------------------------------------------------
 // saveProfile — bool return value (callers must check instead of assuming success,
 // see MappingModel.h/.cpp: fixes a bug where a profile silently vanished when
