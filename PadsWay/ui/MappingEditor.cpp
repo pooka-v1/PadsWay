@@ -1808,11 +1808,6 @@ void MappingEditor::render(PadView& phys, PadView& virt) {
                                                   tr("btn.edit_macro"), &editInlineMacro)) {
                     HalfAxisAction ha;
                     ha.type = HalfAxisActionType::Macro; ha.target = m_sel.macroSel;
-                    // Below the 0.5 (50% of the calibrated comfortable-max) struct default — a
-                    // relaxed gesture should fire a digital action without reaching that ceiling,
-                    // which analog output still uses in full. No UI control on purpose (2026/08/10
-                    // discussion): revisit this number by hand if it still feels excessive.
-                    ha.threshold = 0.4f;
                     assignImuAction(m_sel, m_model, dir, ha);
                     m_sel.physComp = -1; m_sel.stickDir.clear();
                     m_sel.actionType = ActionType::Xbox; m_sel.macroSel.clear(); m_sel.botSel.clear();
@@ -1839,7 +1834,6 @@ void MappingEditor::render(PadView& phys, PadView& virt) {
                     HalfAxisAction ha;
                     ha.type = HalfAxisActionType::Keyboard;
                     for (const auto& p : m_sel.captureKeys) ha.keys.push_back(p.first);
-                    ha.threshold = 0.4f;  // see Macro assign above
                     assignImuAction(m_sel, m_model, dir, ha);
                     m_sel.physComp = -1; m_sel.stickDir.clear();
                     m_sel.actionType = ActionType::Xbox; m_sel.captureKeys.clear();
@@ -1849,7 +1843,6 @@ void MappingEditor::render(PadView& phys, PadView& virt) {
                 if (ActionPanel::renderMouseButtons("mbGyro", mbResult, halfW)) {
                     HalfAxisAction ha;
                     ha.type = HalfAxisActionType::MouseClick; ha.mouseButton = mbResult;
-                    ha.threshold = 0.4f;  // see Macro assign above
                     assignImuAction(m_sel, m_model, dir, ha);
                     m_sel.physComp = -1; m_sel.stickDir.clear();
                     m_sel.actionType = ActionType::Xbox;
@@ -1914,7 +1907,6 @@ void MappingEditor::render(PadView& phys, PadView& virt) {
                 if (ActionPanel::renderBotCombo("botGyro", m_sel.botSel, availableBots, halfW)) {
                     HalfAxisAction ha;
                     ha.type = HalfAxisActionType::Bot; ha.target = m_sel.botSel;
-                    ha.threshold = 0.4f;  // see Macro assign above
                     assignImuAction(m_sel, m_model, dir, ha);
                     m_sel.physComp = -1; m_sel.stickDir.clear();
                     m_sel.actionType = ActionType::Xbox; m_sel.botSel.clear();

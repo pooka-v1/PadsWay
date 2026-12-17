@@ -48,6 +48,12 @@ enum class HalfAxisActionType {
     Ranges          // { "ranges": [...] }             — ranged actions
 };
 
+// How far an analog source (trigger, stick, gyro, accel), as a fraction of its calibrated travel,
+// has to move to press a digital target (button, d-pad, key, macro...). The whole travel is the
+// press: this is only a margin against noise at rest. To fire later, use explicit ranges and leave
+// the first one empty — those are never affected by this value.
+inline constexpr float kDigitalActivationThreshold = 0.1f;
+
 // Default MouseMove speed: cursor pixels per second at full deflection. Time-based, so the same
 // value feels the same on every pad regardless of its report rate (100 Hz BT vs 1000 Hz USB).
 inline constexpr float kDefaultMouseSpeed = 6000.0f;
@@ -67,7 +73,7 @@ struct HalfAxisAction {
     //         macro name (Macro)
     std::string          target;
     std::string          outDir;    // Analog: "pos"|"neg" — which virtual half to drive
-    float                threshold = 0.5f;   // digital: activation threshold
+    float                threshold = kDigitalActivationThreshold;  // digital targets only
     float                scale     = 1.0f;   // Analog: output multiplier
     float                speed     = kDefaultMouseSpeed;  // MouseMove: px/s at full deflection
     bool                 invert    = false;  // MouseMove: flip this mapping's own sign — independent
@@ -85,7 +91,7 @@ struct AxisMapping {
     std::string stickId;             // permanent physical axis ID: "left_x"|"left_y"|"right_x"|"right_y"
     std::string btnNeg;               // btn_dir: virtual button when v < -threshold  (e.g. "l1")
     std::string btnPos;               // btn_dir: virtual button when v > +threshold  (e.g. "r1")
-    float       threshold = 0.5f;     // dpad_x/dpad_y/btn_dir activation threshold
+    float       threshold = kDigitalActivationThreshold;  // dpad_x/dpad_y/btn_dir only
 };
 
 // Superficie channel mode — see ARCHITECTURE.md "Touchpad" section for the full design.

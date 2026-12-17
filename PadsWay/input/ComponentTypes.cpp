@@ -99,7 +99,8 @@ static void applyRangedHalfAxis(const RangedHalfAxis& rha, float value,
         return;
     }
     for (const auto& r : rha.ranges) {
-        if (value < r.from || value > r.to) continue;
+        const float position = r.wholeTravel ? applyDeadzoneMax(value, directDeadzone, directMax) : value;
+        if (position < r.from || position > r.to) continue;
         if (std::holds_alternative<VirtualPassthrough>(r.target)) {
             passthrough(value);
         } else {
