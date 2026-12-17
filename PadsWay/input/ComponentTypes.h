@@ -75,6 +75,10 @@ struct Range {
     float         from;    // [0.0, 1.0]
     float         to;      // [0.0, 1.0]
     VirtualTarget target;
+    // Digital target assigned to the whole travel (no explicit ranges): `from` is then just the
+    // activation margin, measured after the stick's deadzone/max so drift inside the deadzone
+    // never presses it. Explicit ranges keep comparing against the raw stick position.
+    bool          wholeTravel = false;
 };
 
 struct RangedHalfAxis {

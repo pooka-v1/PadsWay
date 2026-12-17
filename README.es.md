@@ -586,8 +586,9 @@ separado:
 
 - **Medio-eje → botón / cruceta / analógico / gatillo** — un barrido progresivo reposo→extremo
   arma la acción: mueve el mando desde la posición de reposo hacia el extremo para disparar,
-  sin necesidad de mantener pulsado. Un **umbral de activación** (40% por defecto) fija cuánto
-  tiene que avanzar el barrido antes de disparar.
+  sin necesidad de mantener pulsado. En un destino digital (botón, cruceta, tecla, macro...) todo
+  el recorrido es pulsar, salvo un margen del 10% en reposo — igual que en gatillos y sticks. Para
+  que dispare más tarde, divide el recorrido en rangos y deja vacío el primero.
 - **Eje completo → mapeo analógico**, en uno de dos modos:
   - **Absoluto / stick** — la inclinación mapea directamente a una posición de stick (p. ej.
     dirección estilo Mario Kart).

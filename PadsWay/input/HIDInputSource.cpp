@@ -576,15 +576,24 @@ void HIDInputSource::applyAxesResidual(GamepadState& state) {
         if (!readAxisSource(source, v)) continue;
         if (mapping.invert) v = -v;
 
+        // Digital targets on the whole travel measure their activation margin after the stick's
+        // deadzone/max, same as Range::wholeTravel (ComponentTypes.h). Other axes: raw value.
+        const std::string& physicalId = mapping.stickId.empty() ? mapping.target : mapping.stickId;
+        float shaped = v;
+        if (physicalId == "left_x" || physicalId == "left_y")
+            shaped = applyDeadzoneMaxSigned(v, m_config.leftStickCalib.deadzone, m_config.leftStickCalib.max);
+        else if (physicalId == "right_x" || physicalId == "right_y")
+            shaped = applyDeadzoneMaxSigned(v, m_config.rightStickCalib.deadzone, m_config.rightStickCalib.max);
+
         // Targets not handled by PhysicalController::process() — write directly to state.
         // Mouse movement is not one of them: it only comes from MouseMove half-axis/IMU actions.
         if (mapping.target == "dpad_x") {
-            state.dpadLeft  = v < -mapping.threshold;
-            state.dpadRight = v >  mapping.threshold;
+            state.dpadLeft  = shaped < -mapping.threshold;
+            state.dpadRight = shaped >  mapping.threshold;
         }
         else if (mapping.target == "dpad_y") {
-            state.dpadUp   = v < -mapping.threshold;
-            state.dpadDown = v >  mapping.threshold;
+            state.dpadUp   = shaped < -mapping.threshold;
+            state.dpadDown = shaped >  mapping.threshold;
         }
         else if (mapping.target == "trigger_combined") {
             float tl = (v > 0.0f) ?  v : 0.0f;
@@ -594,8 +603,8 @@ void HIDInputSource::applyAxesResidual(GamepadState& state) {
             if (tr > state.triggerR) state.triggerR = tr;
         }
         else if (mapping.target == "btn_dir") {
-            if (!mapping.btnNeg.empty()) setButtonOr(state,mapping.btnNeg, v < -mapping.threshold);
-            if (!mapping.btnPos.empty()) setButtonOr(state,mapping.btnPos, v >  mapping.threshold);
+            if (!mapping.btnNeg.empty()) setButtonOr(state,mapping.btnNeg, shaped < -mapping.threshold);
+            if (!mapping.btnPos.empty()) setButtonOr(state,mapping.btnPos, shaped >  mapping.threshold);
         }
 
         // axis_actions: only Macro/Keyboard/MouseClick need m_activeAxisActions.
@@ -612,7 +621,7 @@ void HIDInputSource::applyAxesResidual(GamepadState& state) {
                 case HalfAxisActionType::Keyboard:
                 case HalfAxisActionType::MouseClick:
                 case HalfAxisActionType::Bot:
-                    if (absV > ha.threshold)
+                    if (std::abs(shaped) > ha.threshold)
                         m_activeAxisActions.push_back(key);
                     break;
                 case HalfAxisActionType::Ranges:

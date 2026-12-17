@@ -98,7 +98,7 @@ static std::unordered_map<std::string, HalfAxisAction> parseAxisActionsJson(cons
                 a.type   = HalfAxisActionType::VirtualButton;
                 a.target = v;
             }
-            a.threshold = val.value("threshold", 0.5f);
+            a.threshold = val.value("threshold", kDigitalActivationThreshold);
         } else if (val.contains("target") && !val.contains("type")) {
             // Proportional mouse: { "target": "mouse_x|mouse_y", "speed": N } — N in px/s at full
             a.type   = HalfAxisActionType::MouseMove;
@@ -138,7 +138,7 @@ static std::unordered_map<std::string, HalfAxisAction> parseAxisActionsJson(cons
                 a.type        = HalfAxisActionType::MouseClick;
                 a.mouseButton = val.value("button", "left");
             }
-            a.threshold = val.value("threshold", 0.5f);
+            a.threshold = val.value("threshold", kDigitalActivationThreshold);
         }
 
         result[key] = std::move(a);
@@ -264,7 +264,7 @@ std::vector<ControllerConfig> loadControllerConfigs(const std::string& path) {
             m.stickId   = axisJson.value("stick_id",  std::string{});
             m.btnNeg    = axisJson.value("btn_neg",   std::string{});
             m.btnPos    = axisJson.value("btn_pos",   std::string{});
-            m.threshold = axisJson.value("threshold", 0.5f);
+            m.threshold = axisJson.value("threshold", kDigitalActivationThreshold);
             // infer stickId from target for first-time load (no stick_id field yet)
             if (m.stickId.empty() &&
                 (m.target == "left_x" || m.target == "left_y" ||
@@ -692,7 +692,7 @@ GameProfile loadGameProfile(const std::string& path) {
             m.stickId   = val.value("stick_id",  std::string{});
             m.btnNeg    = val.value("btn_neg",   std::string{});
             m.btnPos    = val.value("btn_pos",   std::string{});
-            m.threshold = val.value("threshold", 0.5f);
+            m.threshold = val.value("threshold", kDigitalActivationThreshold);
             profile.axes[key] = m;
         }
     }
@@ -1090,7 +1090,7 @@ static RangedHalfAxis buildRangedHalfAxisFromTrigger(const ButtonAction& simple,
                            std::holds_alternative<VirtualMacro>(*vt)      ||
                            std::holds_alternative<VirtualKeyboard>(*vt)   ||
                            std::holds_alternative<VirtualMouseClick>(*vt);
-            rha.ranges.push_back({digital ? 0.5f : 0.0f, 1.0f, *vt});
+            rha.ranges.push_back({digital ? kDigitalActivationThreshold : 0.0f, 1.0f, *vt, digital});
         }
         // empty ranges = implicit VirtualPassthrough
     }
@@ -1114,7 +1114,7 @@ static RangedHalfAxis buildRangedHalfAxisFromHalf(const HalfAxisAction& action) 
             // Proportional targets (StickSlot, Trigger, MouseMove, Analog) start from 0.
             bool digital = (action.type == HalfAxisActionType::VirtualButton ||
                             action.type == HalfAxisActionType::Dpad);
-            rha.ranges.push_back({digital ? action.threshold : 0.0f, 1.0f, *vt});
+            rha.ranges.push_back({digital ? action.threshold : 0.0f, 1.0f, *vt, digital});
         }
     }
     return rha;

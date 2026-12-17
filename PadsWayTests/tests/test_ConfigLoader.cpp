@@ -1318,6 +1318,89 @@ TEST_CASE("saveCalibration throws when configId is not found", "[ConfigLoader]")
     std::remove(path.c_str());
 }
 
+// One config with a different analog source on each button: L2 -> A, left stick right -> B,
+// gyro x+ -> X, accel x+ -> Y. All of them assigned to the whole travel (no ranges).
+static ControllerConfig makeAnalogToButtonConfig() {
+    ControllerConfig cfg;
+    cfg.imu.enabled = true;
+    // Neutral calibration: these tests are about the threshold, not about the sensor's max.
+    cfg.imu.gyroXDeadzone  = 0.0f; cfg.imu.gyroXMax  = 1.0f;
+    cfg.imu.accelXDeadzone = 0.0f; cfg.imu.accelXMax = 1.0f;
+    cfg.triggerLHasAction   = true;
+    cfg.triggerLAction.type = ButtonActionType::VirtualButton;
+    cfg.triggerLAction.name = "a";
+    auto toButton = [](const char* target) {
+        HalfAxisAction action;
+        action.type   = HalfAxisActionType::VirtualButton;
+        action.target = target;
+        return action;
+    };
+    cfg.axis_actions["left_x_pos"] = toButton("b");
+    cfg.gyro_actions["x_pos"]      = toButton("x");
+    cfg.accel_actions["x_pos"]     = toButton("y");
+    return cfg;
+}
+
+static GamepadState processAnalogSources(const ControllerConfig& cfg, float value) {
+    PhysicalController pc;
+    rebuildPhysicalControllerFromConfig(pc, cfg);
+    GamepadState physical;
+    physical.gyroActive = physical.accelActive = true;
+    physical.triggerL = physical.leftX = physical.gyroX = physical.accelX = value;
+    GamepadState out;
+    pc.process(physical, out);
+    return out;
+}
+
+TEST_CASE("an analog source on a digital target presses it along its whole travel", "[ConfigLoader][Threshold]") {
+    const ControllerConfig cfg = makeAnalogToButtonConfig();
+
+    const GamepadState atRest = processAnalogSources(cfg, 0.05f);
+    CHECK_FALSE(atRest.btnA);
+    CHECK_FALSE(atRest.btnB);
+    CHECK_FALSE(atRest.btnX);
+    CHECK_FALSE(atRest.btnY);
+
+    const float value = GENERATE(0.15f, 0.45f, 1.0f);
+    CAPTURE(value);
+    const GamepadState pushed = processAnalogSources(cfg, value);
+    CHECK(pushed.btnA);
+    CHECK(pushed.btnB);
+    CHECK(pushed.btnX);
+    CHECK(pushed.btnY);
+}
+
+TEST_CASE("an explicit range keeps its own start on a digital target", "[ConfigLoader][Threshold]") {
+    TriggerRange upperHalf;
+    upperHalf.from = 0.5f; upperHalf.to = 1.0f; upperHalf.hasAction = true;
+    upperHalf.action.type = ButtonActionType::VirtualButton;
+    upperHalf.action.name = "a";
+
+    ControllerConfig cfg;
+    cfg.triggerLRanges = { upperHalf };
+    HalfAxisAction ranged;
+    ranged.type = HalfAxisActionType::Ranges;
+    upperHalf.action.name = "b";
+    ranged.ranges = { upperHalf };
+    cfg.axis_actions["left_x_pos"] = ranged;
+
+    const GamepadState below = processAnalogSources(cfg, 0.45f);
+    CHECK_FALSE(below.btnA);
+    CHECK_FALSE(below.btnB);
+    const GamepadState above = processAnalogSources(cfg, 0.55f);
+    CHECK(above.btnA);
+    CHECK(above.btnB);
+}
+
+TEST_CASE("stick drift inside its calibrated deadzone does not press a digital target",
+          "[ConfigLoader][Threshold]") {
+    ControllerConfig cfg = makeAnalogToButtonConfig();
+    cfg.leftStickCalib = {0.2f, 1.0f};
+
+    CHECK_FALSE(processAnalogSources(cfg, 0.18f).btnB);  // past the 0.1 margin, but still deadzone
+    CHECK(processAnalogSources(cfg, 0.35f).btnB);
+}
+
 TEST_CASE("rebuildPhysicalControllerFromConfig resets cleared trigger to passthrough", "[ConfigLoader]") {
     ControllerConfig cfg;
     AxisMapping tl; tl.target = "trigger_l";

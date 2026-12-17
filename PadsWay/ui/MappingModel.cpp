@@ -60,24 +60,24 @@ static json halfAxisToJson(const HalfAxisAction& ha) {
         json arr = json::array();
         for (const auto& k : ha.keys) arr.push_back(k);
         j["keys"] = arr;
-        if (ha.threshold != 0.5f) j["threshold"] = ha.threshold;
+        if (ha.threshold != kDigitalActivationThreshold) j["threshold"] = ha.threshold;
         break;
     }
     case HalfAxisActionType::Macro:
         j["type"] = "macro";
         j["name"] = ha.target;
         if (!ha.execution.empty()) j["execution"] = ha.execution;
-        if (ha.threshold != 0.5f) j["threshold"] = ha.threshold;
+        if (ha.threshold != kDigitalActivationThreshold) j["threshold"] = ha.threshold;
         break;
     case HalfAxisActionType::Bot:
         j["type"] = "bot";
         j["name"] = ha.target;
-        if (ha.threshold != 0.5f) j["threshold"] = ha.threshold;
+        if (ha.threshold != kDigitalActivationThreshold) j["threshold"] = ha.threshold;
         break;
     case HalfAxisActionType::MouseClick:
         j["type"]   = "mouse_click";
         j["button"] = ha.mouseButton;
-        if (ha.threshold != 0.5f) j["threshold"] = ha.threshold;
+        if (ha.threshold != kDigitalActivationThreshold) j["threshold"] = ha.threshold;
         break;
     case HalfAxisActionType::MouseMove:
         j["target"] = ha.target;
@@ -226,7 +226,7 @@ static json axisMappingToJson(const AxisMapping& m, const std::string& sid) {
     j["target"]    = m.target;
     j["stick_id"]  = sid;
     j["invert"]    = m.invert;
-    j["threshold"] = m.threshold;
+    if (m.threshold != kDigitalActivationThreshold) j["threshold"] = m.threshold;
     if (!m.btnNeg.empty()) j["btn_neg"] = m.btnNeg;
     if (!m.btnPos.empty()) j["btn_pos"] = m.btnPos;
     return j;

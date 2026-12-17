@@ -1227,7 +1227,6 @@ void PadEngine::threadFunc() {
             }
 
             // --- Trigger-as-source actions ---
-            constexpr float kTrigActThresh = 0.1f;  // activation threshold for digital targets
             // Helper: apply a single ButtonAction driven by a float trigger value.
             // physVal is the raw physical trigger value [0..1].
             // prevActive is the per-action edge-detect flag (modified in place).
@@ -1238,7 +1237,7 @@ void PadEngine::threadFunc() {
             auto applyTrigAct = [&](float physVal, const ButtonAction& act,
                                      bool& kbPrev, bool& mousPrev, Macro& mac, bool macOk,
                                      bool& botPrev, float& srcTrig) {
-                bool active = (physVal > kTrigActThresh);
+                bool active = (physVal > kDigitalActivationThreshold);
                 switch (act.type) {
                 case ButtonActionType::TriggerPassthrough: {
                     // Cross-passthrough only: only consume source when routing to the OTHER trigger.

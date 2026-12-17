@@ -581,8 +581,9 @@ Each gyro/accel axis behaves as two half-axes (e.g. Pitch+ / Pitch-), assignable
 
 - **Half-axis → button / D-pad / analog / trigger** — a progressive rest-to-extreme sweep arms
   the action: move the controller from resting position toward the extreme to trigger it, no
-  sustained hold needed. An **activation threshold** (default 40% deflection) sets how far the
-  sweep has to go before it fires.
+  sustained hold needed. On a digital target (button, D-pad, key, macro...) the whole travel is
+  the press, past a 10% margin at rest — same for triggers and sticks. To fire later, split the
+  travel into ranges and leave the first one empty.
 - **Full axis → analog mapping**, in one of two modes:
   - **Absolute / stick** — tilt maps directly to a stick position (e.g. Mario Kart-style
     steering).
