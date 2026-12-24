@@ -104,29 +104,6 @@
           "target": "right_x"
         }
       },
-      "axis_actions": {
-        "left_x_neg": {
-          "virtual": "left_x_neg"
-        },
-        "left_x_pos": {
-          "virtual": "left_x_pos"
-        },
-        "left_y_pos": {
-          "virtual": "left_y_pos"
-        },
-        "right_x_neg": {
-          "virtual": "right_x_neg"
-        },
-        "right_x_pos": {
-          "virtual": "right_x_pos"
-        },
-        "right_y_neg": {
-          "virtual": "right_y_neg"
-        },
-        "right_y_pos": {
-          "virtual": "right_y_pos"
-        }
-      },
       "buttons": {
         "1": {
           "physical": "a",
@@ -190,68 +167,26 @@
       "imu": {
         "accel_replica_scale": 0.0,
         "accel_scale": 3.0517578125e-05,
-        "accel_x_deadzone": 0.0,
         "accel_x_invert": false,
-        "accel_x_max": 1.0,
         "accel_x_offset": 17,
-        "accel_y_deadzone": 0.0,
         "accel_y_invert": true,
-        "accel_y_max": 1.0,
         "accel_y_offset": 15,
-        "accel_z_deadzone": 0.0,
         "accel_z_invert": false,
-        "accel_z_max": 0.12999999523162842,
         "accel_z_offset": 19,
         "enabled": true,
         "gyro_replica_scale": 0.0,
         "gyro_scale": 3.0517578125e-05,
-        "gyro_x_deadzone": 0.0,
         "gyro_x_invert": false,
-        "gyro_x_max": 0.4399999976158142,
         "gyro_x_offset": 23,
-        "gyro_y_deadzone": 0.0,
         "gyro_y_invert": true,
-        "gyro_y_max": 0.44999998807907104,
         "gyro_y_offset": 25,
-        "gyro_z_deadzone": 0.0,
         "gyro_z_invert": false,
-        "gyro_z_max": 0.41999998688697815,
         "gyro_z_offset": 21
       },
       "layout_id": "8BitDo-Pro2",
       "mode": "d",
       "product_name": "8BitDo Pro 2",
-      "source_name": "8BitDo Pro 2 (D-mode)",
-      "stick_calibration": {
-        "left": {
-          "deadzone": 0.03999999910593033,
-          "max": 1.0
-        },
-        "right": {
-          "deadzone": 0.03999999910593033,
-          "max": 1.0
-        }
-      },
-      "trigger_actions": {
-        "l2": {
-          "target": "l2",
-          "type": "trigger_passthrough"
-        },
-        "r2": {
-          "target": "r2",
-          "type": "trigger_passthrough"
-        }
-      },
-      "trigger_calibration": {
-        "l2": {
-          "deadzone": 0.0,
-          "max": 1.0
-        },
-        "r2": {
-          "deadzone": 0.0,
-          "max": 1.0
-        }
-      }
+      "source_name": "8BitDo Pro 2 (D-mode)"
     },
     {
       "axes": {
@@ -412,10 +347,14 @@
           "virtual": "r1"
         },
         "7": {
-          "physical": "lp"
+          "physical": "lp",
+          "target": "l2",
+          "type": "trigger"
         },
         "8": {
-          "physical": "rp"
+          "physical": "rp",
+          "target": "r2",
+          "type": "trigger"
         },
         "9": {
           "physical": "select",
@@ -432,7 +371,27 @@
       ],
       "layout_id": "Logitech-F310-Dmode",
       "mode": "d",
-      "source_name": "Logitech F310 (D-mode)"
+      "source_name": "Logitech F310 (D-mode)",
+      "stick_calibration": {
+        "left": {
+          "deadzone": 0.0,
+          "max": 1.0
+        },
+        "right": {
+          "deadzone": 0.0,
+          "max": 1.0
+        }
+      },
+      "trigger_calibration": {
+        "l2": {
+          "deadzone": 0.0,
+          "max": 1.0
+        },
+        "r2": {
+          "deadzone": 0.0,
+          "max": 1.0
+        }
+      }
     },
     {
       "axes": {
