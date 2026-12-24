@@ -87,6 +87,7 @@ void seedUserDataFromFactory() {
         "data/pad_layouts.json",
         "data/controllers.json",
         "data/virtualpad.json",
+        "data/touch_zone_templates.json",     // read from the user dir by the touch Zones editor
     };
     std::error_code ec;
     for (const char* rel : seeds) {
