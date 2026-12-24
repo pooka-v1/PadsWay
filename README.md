@@ -15,8 +15,10 @@ Supports macros, bots, and JSON-based configuration — no code changes needed.
 | Dependency | Purpose |
 |---|---|
 | Windows 10/11 | Required APIs: HID, DirectX 11 |
-| [ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases) | Creates the virtual Xbox 360 controller |
+| [ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases) | Creates the virtual controller (Xbox 360 or DualShock 4) |
 | [HidHide driver](https://github.com/nefarius/HidHide/releases) | Hides the physical gamepad from games to prevent double input |
+| Screen | **1280×800 or larger.** The window opens at 1150×780 and needs that room, above all in width: the main panels only scroll vertically, so on a narrower window some controls get clipped |
+| PC | Modest. Any GPU: DirectX 11, with fallback to DirectX 10 and to software rendering (WARP). Tested on a 1.44 GHz Intel Atom with 4 GB of RAM |
 
 > **ViGEmBus** and **HidHide** are by the same author (Nefarius). The **installer**
 > (`PadsWay-v<ver>-setup.exe`) installs both for you if they're missing; with the **portable zip**
@@ -43,8 +45,8 @@ own `data/` folder. To keep everything next to the working directory instead, dr
 ### Packaging a release (installer + portable zip)
 
 The distributables are produced by **`installer\package.ps1`**, which encodes the "clean
-release" payload in one place (it ships the factory assets and safe defaults, and never your
-personal `controllers.json`, profiles or macros):
+release" payload in one place (it ships the factory assets, the factory pairings in
+`controllers.json` and safe defaults, and never your profiles or macros):
 
 1. Build the `Release | x64` configuration in Visual Studio.
 2. From the repo root, run:
@@ -67,6 +69,36 @@ driver is missing. The script downloads them once into `installer\redist\` (giti
 checks their SHA-256 on every run, so it fails rather than package a corrupt or altered file.
 To bump a driver version, update its name, URL and hash in `package.ps1` **and** the file name
 in `PadsWay.iss`. The portable zip does not include the drivers.
+
+The zip — and only the zip — also carries an empty `portable.txt`, added straight into the
+archive so the staging folder the installer packs never has one: an unzipped copy keeps its data
+next to the exe, an installed one under `%LOCALAPPDATA%\PadsWay` (see *Data files → Where these
+files live*).
+
+---
+
+## Engine tab — the active controller
+
+PadsWay drives the virtual controller from **one physical controller at a time**, the *active* one.
+The **Engine** tab lists the connected controllers: **Activate** picks one, and the active one shows
+**Release** instead.
+
+- **Activating** hides the physical controller from games and from Steam through HidHide, so they
+  only see the virtual one. Controllers in X-mode have a second, XInput node; it is hidden too.
+- **Release** lets go of it: PadsWay stops reading it and makes it visible to the rest of the
+  system again. The virtual controller stays up, with no input, and nothing is activated on its
+  own until you press **Activate** again. The list keeps refreshing as controllers come and go.
+- **X-mode controllers over Bluetooth** (8BitDo Pro 2, Zero 2) go through Windows' `xinputhid`
+  filter, which only passes their HID input to the window in the foreground. PadsWay reads them
+  through their XInput interface instead, so they keep working while you play.
+- **Sony controllers over Bluetooth** stay listed by Windows for a while after you switch them off.
+  PadsWay checks the Bluetooth link and ignores them; Steam may still show them — turn Windows
+  Bluetooth off and on again to clear it.
+
+> **XInput is capped at 4 controllers.** A game that reads *only* XInput sees at most 4 Xbox-type
+> pads, counting the virtual Xbox 360 ones and the physical controllers with an Xbox identity
+> (X-mode). Games and launchers that use GameInput or Steam Input have no such cap. If you hit it,
+> switch the output to DualShock 4 (below).
 
 ---
 
@@ -103,6 +135,9 @@ or emulator reading DS4 motion or touch sees a real DS4.
   both at 0. Calibration (dead zone/max) does not touch the replica: it only shapes the actions
   you assign.
 - The battery always reads full, on cable. Rumble and lightbar are not carried yet.
+- **Steam shows less than PadsWay sends**: its controller view draws a single finger and no
+  gyro/accel for the virtual DS4. It does the same with a real DualShock 4 without PadsWay, so it
+  is Steam's own limit: games and emulators that read the DS4 directly get both fingers and motion.
 - Needs ViGEmBus 1.17 or later; with an older one the virtual DS4 works without motion or touch.
 
 The virtual-pad view for the DS4 (in blue, so it doesn't look like the physical one) shows the
@@ -137,31 +172,45 @@ Each type has its own VID/PID so games can tell them apart:
 
 ## Adding a new controller — `data/controllers.json`
 
-Each entry in the `"controllers"` array describes a physical gamepad.
-The required fields are the **VID and PID** of the controller (visible in the Scanner tab or in Device Manager).
+Each entry in the `"controllers"` array describes **one physical controller in one mode** (a
+controller in D-mode and the same one in X-mode are two entries: their buttons and triggers
+differ). The usual way to create one is the **Controller Binding Wizard**, which writes the whole
+entry; editing it by hand is for fine-tuning.
 
 ```json
 {
-  "vid": "XXXX",
-  "pid": "YYYY",
-  "source_name": "Descriptive name",
-  "mode": "...",
+  "config_id": "8bitdo-zero-2-d-mode",
+  "source_name": "8BitDo Zero 2 (D-mode)",
+  "mode": "d",
+  "layout_id": "8BitDo-Zero2",
+  "product_name": "8BitDo Zero 2 gamepad",
+  "ids": [ { "vid": "2DC8", "pid": "3230" }, { "vid": "2DC8", "pid": "9018" } ],
   "buttons": { },
   "axes": { },
   "dpad": "..."
 }
 ```
 
-The `"mode"` field must be `"hid"` — all controllers are read via HID raw (`HidP_*`).
+| Field | Meaning |
+|---|---|
+| `config_id` | **Required**, unique. The entry's own id; game profiles and the app refer to it. |
+| `ids` | **Required**, not empty. Every VID/PID this controller shows in this mode — one per connection (USB, Bluetooth, 2.4 GHz receiver). Visible in the Scanner tab or in Device Manager. |
+| `source_name` | **Required**. Name shown in the UI. |
+| `mode` | Controller family: `"d"` (generic HID / DirectInput, also PlayStation), `"x"` (Xbox / XInput), `"s"` (Switch). The wizard proposes it when it knows the controller. |
+| `product_name` | HID product name, matched as a substring. Needed when two brands share a VID/PID (`045E:02E0` is both the Pro 2 and the Zero 2 in X-mode). |
+| `layout_id` | The layout drawn for this controller (Layout tab). |
+| `protocol` | Optional. Forces a decoder (`"dualshock4"`, `"dualsense"`); by default PadsWay picks it from the hardware. |
+
+All controllers are read as raw HID (`HidP_*`) — the X-mode ones over Bluetooth through their
+XInput interface, see *Engine tab*.
 
 > **Tip:** open the Scanner tab with the controller connected. The console log at startup lists all detected axes (Usage ID + range). Use those to fill in the `"axes"` section.
 
 ---
 
-## Mode `"hid"` — HID raw
+## Axes — HID raw
 
-For controllers that don't appear in WinMM but do appear under **HID-only** in the scanner.
-Axes use **HID Usage IDs** instead of WinMM field names:
+Axes use **HID Usage IDs**:
 
 ### Axes — Generic Desktop (HID page 0x01)
 
@@ -196,7 +245,7 @@ Some controllers expose triggers as simulation controls (same standard as racing
 | `"trigger_r"` | R2 trigger analog **[0.0 .. 1.0]** |
 | `"trigger_combined"` | L2/R2 shared on one axis (+ = L2, - = R2) |
 
-### D-pad in HID mode
+### D-pad
 
 HID controllers usually have the D-pad as a **hat switch**:
 ```json
@@ -206,11 +255,14 @@ HID controllers usually have the D-pad as a **hat switch**:
 ### Example — 8BitDo Pro 2 (D-mode, Bluetooth) with analog triggers
 ```json
 {
-  "vid": "2DC8", "pid": "6006",
+  "config_id": "8bitdo-pro-2-d-mode",
+  "ids": [ { "vid": "2DC8", "pid": "6006" } ],
   "source_name": "8BitDo Pro 2 (D-mode)",
-  "mode": "hid",
+  "mode": "d",
+  "layout_id": "8BitDo-Pro2",
+  "product_name": "8BitDo Pro 2",
   "buttons": {
-    "1": "b", "2": "a", "3": "x", "4": "y",
+    "1": "a", "2": "b", "4": "x", "5": "y",
     "7": "l1", "8": "r1",
     "11": "select", "12": "start", "13": "home",
     "14": "l3", "15": "r3"
@@ -252,6 +304,7 @@ Use the **Scanner tab** in PadsWay to identify which number lights up when press
 | `"home"` | Guide on Xbox (not injectable on virtual Xbox 360) / PS button on DualShock |
 | `"l3"` | Left stick click |
 | `"r3"` | Right stick click |
+| `"touch_btn"` | Touchpad click — **DualShock 4 output only** (the Xbox 360 has no such button) |
 
 ### Button format
 
@@ -339,6 +392,21 @@ screen may need more), change that range with `"mouse_speed_min"` / `"mouse_spee
 
 ---
 
+## Analog to digital — sticks, triggers and motion as buttons
+
+Any analog source (trigger, stick direction, gyro or accelerometer half-axis) can drive a
+digital target: a button, a D-pad direction, a key, a macro, a mouse click or a bot.
+
+- **Assigned as a whole, the whole travel is the press.** It fires as soon as the source leaves
+  rest, past a 10% margin that only guards against noise. For sticks that margin is measured after
+  the stick's calibrated dead zone, so a stick drifting inside it never presses anything; if a
+  stick still fires on its own, raise its dead zone in the *Calibration panel*.
+- **To fire later, use ranges.** Split the travel into ranges and leave the first one empty: the
+  action fires only from where its range starts. Explicit ranges are taken as they are, with no
+  extra margin.
+
+---
+
 ## Axis inversion
 
 Add `"invert": true` to the axis mapping to invert it:
@@ -358,7 +426,8 @@ but PadsWay's convention is `+1.0 = up`. Adjust based on what you see in the sca
 3. The console log at startup shows all `ValCaps` (Usage ID and range) — use these to identify axes
 4. Move each stick and observe which axis changes and in which direction
 5. For triggers: look for `Usage=0xC4` / `Usage=0xC5` (Simulation Controls) or `Usage=0x33`/`0x34` (Rx/Ry in Generic Desktop) in the log
-6. Add the entry to `controllers.json` with `"mode": "hid"` and restart PadsWay
+6. Add the entry to `controllers.json` (format in *Adding a new controller*) and restart PadsWay —
+   or let the **Controller Binding Wizard** write it for you
 
 ---
 
@@ -449,7 +518,7 @@ The editor modal lets you build macros without writing DSL by hand:
 
 Changes are written to `data/macros.json` and hot-reloaded immediately — no restart required.
 
-See [MACROS.md](MACROS.md) for the complete DSL syntax and a full editor reference.
+See [MACROS.md](docs/MACROS.md) for the complete DSL syntax and a full editor reference.
 
 ---
 
@@ -480,7 +549,7 @@ If there are unsaved changes, a confirmation dialog appears before switching.
 - `[Pair controller]` — launches the Controller Binding Wizard (see below).
 
 Supported component types: `button`, `stick`, `dpad`, `touchpad`, `gyroscope`, `decoration`, `template`.
-The `gyroscope` component is visible in the Pads tab when the connected controller reports IMU data (e.g. 8BitDo Pro 3 D-mode, DualShock 4 over USB). Unlike the other axes, gyro/accel data needs a calibration pass before it's usable — see [*Gyroscope / Accelerometer (IMU)*](#gyroscope--accelerometer-imu) below.
+The `gyroscope` component is visible in the Pads tab when the connected controller reports IMU data (e.g. 8BitDo Pro 3 D-mode, DualShock 4, DualSense). Unlike the other axes, gyro/accel data needs a calibration pass before it's usable — see [*Gyroscope / Accelerometer (IMU)*](#gyroscope--accelerometer-imu) below.
 
 **Center panel** — canvas showing the pad layout at scale. Zones FRONT (bottom strip) and TOP (main area) are displayed with their components rendered live.
 
@@ -518,8 +587,10 @@ The **Pair controller** button in the Layout Editor launches a step-by-step wiza
 
 The wizard guides you through five stages:
 
-1. **Select controller** — lists all detected physical devices (WinMM and HID). The ViGEm virtual controller is automatically filtered out.
-2. **Name controller** — enter a friendly name. For WinMM controllers, toggle DInput ↔ XInput mode.
+1. **Select controller** — lists all detected physical devices. The ViGEm virtual controller is automatically filtered out.
+2. **Name and mode** — enter a friendly name and pick the controller's mode: D-mode (generic HID /
+   DirectInput, also PlayStation), X-mode (Xbox / XInput) or S-mode (Switch). When the controller
+   is known the mode comes already picked; to change it later, pair the controller again.
 3. **Bind buttons** — for each button/trigger/stick-click in the layout, the wizard shows the active image of that button as a visual reference and prompts you to press the corresponding physical button. A number overlay appears on the layout canvas as each button is bound.
 4. **Bind axes and triggers** — for each analog axis (left stick X/Y, right stick X/Y) and trigger (L2, R2), the wizard shows the active image of the component plus directional arrows indicating the expected movement direction.
    - For **left stick X**: push fully to the **right**.
@@ -535,7 +606,17 @@ The wizard guides you through five stages:
 
 ### Result
 
-Saving writes or replaces the entry in `data/controllers.json` by VID/PID. The Pads tab reloads the configuration automatically.
+Saving writes the entry in `data/controllers.json`. Pairing is **all or nothing**: pairing an
+already configured controller again **replaces its whole entry**, keeping only its identity
+(`config_id`, `ids`, `product_name`) — its Mapper settings (calibration, triggers, touchpad) are
+lost, so the wizard asks first. Game profiles are not changed. The Pads tab reloads the
+configuration automatically.
+
+When a new connection of a controller you already set up shows up (the same pad over Bluetooth
+instead of USB, say), the wizard offers to **use that mapping** instead of mapping it again; the
+new VID/PID is added to the entry's `ids`. If an entry is shared by several connections, pairing
+one of them again lets you **split** it off: it leaves the shared entry (which keeps its mapping
+for the others) and is mapped as a new controller.
 
 ### State map (`data/state_map.json`)
 
@@ -553,19 +634,13 @@ The wizard uses `state_map.json` to know which physical button name (`physical`)
 }
 ```
 
-### Known issues (in progress)
-
-| Issue | Status |
-|---|---|
-| Left analog stick X axis capture may fail (pushing right not detected) — **DualShock 4 over Bluetooth only** | Depends on full Bluetooth support (short HID report, no wake-up to the extended one) — not started |
-
 ---
 
 ## Gyroscope / Accelerometer (IMU)
 
-Controllers with a built-in gyroscope/accelerometer (8BitDo Pro 3 D-mode, DualShock 4 over USB)
-can drive any binding — buttons, D-pad, analog sticks, triggers, macros, keyboard, mouse, or
-bots — the same way a physical control does.
+Controllers with a built-in gyroscope/accelerometer (8BitDo Pro 3 and Pro 2 in D-mode;
+DualShock 4 and DualSense, over USB or Bluetooth) can drive any binding — buttons, D-pad, analog
+sticks, triggers, macros, keyboard, mouse, or bots — the same way a physical control does.
 
 ### Calibration
 
@@ -705,6 +780,7 @@ in the HID report and its usable X/Y range, and writes them to `data/controllers
 | `data/macros.json` | Reusable macro library |
 | `data/virtualpad.json` | Virtual output type and per-type VID/PID, locale, log level, and stick thresholds (see *Virtual output type*) |
 | `data/touch_zone_templates.json` | Touchpad Zones region templates (see *Touchpad*) |
+| `data/known_controllers.json` | Controllers PadsWay already knows, so the wizard can propose their mode (read-only, ships with the app) |
 | `data/strings/strings_en.json` | UI strings — English |
 | `data/strings/strings_es.json` | UI strings — Spanish |
 | `images/input_tokens/` | PNG icons for the macro creator (24×24) |
@@ -726,12 +802,16 @@ start with the built-in controller layouts. Read-only assets that ship with the
 app (`data/strings/`, `data/state_map.json`, `images/`, `data/bots/`) stay next
 to the executable and are never modified.
 
-**Portable mode.** Drop an empty file named `portable.txt` next to `PadsWay.exe`
-and the app keeps everything next to the executable instead (the previous
-behaviour) — handy for running from a USB stick with no trace left on the
-machine. Without it, the per-user location above is used.
+**Portable mode.** When an empty file named `portable.txt` sits next to
+`PadsWay.exe`, the app keeps everything next to the executable instead — handy for
+running from a USB stick with no trace left on the machine. The **portable zip
+ships with it**, so an unzipped copy is portable out of the box: unzip it into a
+folder you can write to (not `Program Files`), and delete that folder to remove
+it. The **installer never adds it**, so an installed copy always uses the
+per-user location above. Delete `portable.txt` from an unzipped copy to make it
+use the per-user location too.
 
-See [MACROS.md](MACROS.md) for the complete macro syntax.
+See [MACROS.md](docs/MACROS.md) for the complete macro syntax.
 
 ---
 
@@ -828,9 +908,10 @@ In X-mode the firmware only exposes the 10 standard Xbox buttons. Home, Lp, Rp, 
 
 ---
 
-### 8BitDo Pro 2 — X-mode (VID:045E PID:02E0)
+### 8BitDo Pro 2 — X-mode (VID:045E PID:028E over USB, PID:02E0 over Bluetooth)
 
-Same layout as Pro 3 X-mode. 10 standard Xbox buttons, no extras.
+Same layout as Pro 3 X-mode. 10 standard Xbox buttons, no extras. USB and Bluetooth share one
+entry and one mapping.
 
 | HID button | Physical | Virtual Xbox |
 |---|---|---|
@@ -845,7 +926,14 @@ Same layout as Pro 3 X-mode. 10 standard Xbox buttons, no extras.
 | 9 | L3 | l3 |
 | 10 | R3 | r3 |
 
-> L2/R2 share a single axis (trigger_combined) — X-mode firmware limitation.
+> L2/R2 share a single axis (`hid_z` → `trigger_combined`) — X-mode firmware limitation. Over
+> Bluetooth they also arrive as two separate axes, but PadsWay uses the combined one on both
+> connections so USB and Bluetooth keep the same mapping.
+> **Home is left unassigned on purpose.** Over Bluetooth it only arrives as a short pulse
+> (~15-47 ms) even while held, and some presses get lost — the same happens to any XInput reader
+> without PadsWay. Bind it by hand if a pulse is enough for you.
+> Over Bluetooth the pad goes through Windows' `xinputhid` filter, so PadsWay reads it through its
+> XInput interface (see *Engine tab*): it keeps working with PadsWay in the background.
 
 ---
 
@@ -887,18 +975,20 @@ Works the same over USB and Bluetooth (same VID/PID).
 | 11 | L3 | l3 |
 | 12 | R3 | r3 |
 | 13 | PS | home |
-| 14 | Touchpad click | Mouse left-click *(base config default — reassign like any button)* |
+| 14 | Touchpad click | — no Xbox equivalent; on the DualShock 4 output, the virtual touchpad click |
 
 > L2 and R2 are independent analog triggers via HID (`hid_rx` / `hid_ry`). Both can be pressed simultaneously.
-> **USB fully supported**: buttons, analog sticks, analog triggers, gyroscope (X/Y/Z axes,
-> calibratable and mappable — see [*Gyroscope / Accelerometer (IMU)*](#gyroscope--accelerometer-imu)),
-> touchpad — click **and** the full surface (Mouse/Analog/Gesture/Zones — see [*Touchpad*](#touchpad)).
-> **Bluetooth**: simplified report only (sticks + face buttons), no touch or gyro. Full BT support
-> pending.
+> **USB and Bluetooth, fully supported on both**: buttons, analog sticks, analog triggers, gyroscope
+> and accelerometer (calibratable and mappable — see
+> [*Gyroscope / Accelerometer (IMU)*](#gyroscope--accelerometer-imu)), touchpad — click **and** the
+> full surface (Mouse/Analog/Gesture/Zones — see [*Touchpad*](#touchpad)). Over Bluetooth PadsWay
+> switches the pad to its full report on its own.
 
 ---
 
 ### Sony DualSense / PS5 (VID:054C PID:0CE6)
+
+Works the same over USB and Bluetooth (same VID/PID).
 
 | HID button | Physical | Virtual Xbox |
 |---|---|---|
@@ -912,18 +1002,19 @@ Works the same over USB and Bluetooth (same VID/PID).
 | 10 | Options | start |
 | 11 | L3 | l3 |
 | 12 | R3 | r3 |
-| 14 | Touchpad click | — no equivalent *(not bound yet in the base config)* |
+| 13 | PS | home |
+| 14 | Touchpad click | — no Xbox equivalent; on the DualShock 4 output, the virtual touchpad click |
+| **15** | **Mute** | **— no equivalent** |
 
-> **The PS button (13) is not bound in the base config yet** — no `controllers.json` entry for it
-> on this device today; add one by hand or rebind it from the wizard if you need it.
 > L2 and R2 are independent analog triggers via HID (`hid_rx` / `hid_ry`). Both can be pressed
 > simultaneously.
-> **USB fully supported**: buttons, analog sticks, analog triggers, gyroscope, and the full
-> touchpad (click, Mouse/Analog/Gesture/Zones — see [*Touchpad*](#touchpad)) — calibrated
-> (`data_offset=33`, `max_x=1919`, `max_y=1079`).
-> **Bluetooth**: not supported — the DualSense isn't detected over BT today, and disconnects on
-> its own after a few seconds because nothing keeps its HID connection open for continuous reads
-> (same root cause as the DS4's missing full BT support).
+> **USB and Bluetooth, fully supported on both**: buttons, analog sticks, analog triggers,
+> gyroscope, accelerometer, and the full touchpad (click, Mouse/Analog/Gesture/Zones — see
+> [*Touchpad*](#touchpad)) — calibrated (`data_offset=33`, `max_x=1919`, `max_y=1079`). Over
+> Bluetooth PadsWay switches the pad to its full report on its own.
+> **If over Bluetooth it never shows up and switches itself off after a few seconds**, the pairing
+> is broken on the Windows side, not in PadsWay: remove it in Settings → Bluetooth and pair it
+> again (Create + PS until it blinks twice), with the battery charged.
 
 ---
 
