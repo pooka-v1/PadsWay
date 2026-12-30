@@ -80,6 +80,18 @@ void MacroCreatorModal::syncDslFromSteps() {
     validate();
 }
 
+// Text of a parser error in the UI language. {pos} is shown 1-based, as people count characters.
+static std::string parseErrorText(const MacroParseError& error) {
+    std::string text = tr(std::string("macros.parse_") + MacroParseError::codeName(error.code()));
+    auto fill = [&text](const std::string& placeholder, const std::string& value) {
+        const size_t at = text.find(placeholder);
+        if (at != std::string::npos) text.replace(at, placeholder.size(), value);
+    };
+    fill("{pos}",    std::to_string(error.position() + 1));
+    fill("{detail}", error.detail());
+    return text;
+}
+
 void MacroCreatorModal::validate() {
     if (m_dslBuffer[0] == '\0') {
         m_validOk  = false;
@@ -91,6 +103,9 @@ void MacroCreatorModal::validate() {
         MacroParser::parse(std::string(m_dslBuffer), tmp);
         m_validOk  = true;
         m_validMsg = tr("macros.valid");
+    } catch (const MacroParseError& e) {
+        m_validOk  = false;
+        m_validMsg = std::string(tr("macros.invalid")) + " " + parseErrorText(e);
     } catch (const std::exception& e) {
         m_validOk  = false;
         m_validMsg = std::string(tr("macros.invalid")) + " " + e.what();
@@ -417,7 +432,7 @@ void MacroCreatorModal::renderTokenPicker() {
 
     ImGui::SeparatorText(tr("macros.section_dpad"));
     for (int i = 0; i < kDpadCount; ++i) {
-        renderIconToggle(kDpad[i].img, kDpad[i].token, kDpad[i].tip);
+        renderIconToggle(kDpad[i].img, kDpad[i].token, tr(kDpad[i].tip));
         ImGui::SameLine(0.0f, 4.0f);
     }
     renderSpinButton("CrossSpinLeft",  tr("macros.spin_ccw"), false, false, false);
@@ -439,7 +454,7 @@ void MacroCreatorModal::renderTokenPicker() {
     ImGui::TextDisabled("L");
     for (int i = 0; i < kAnalogCount; ++i) {
         ImGui::SameLine(0.0f, 3.0f);
-        renderIconToggle(kAnalog[i].img, analogToken(false, kAnalog[i].x, kAnalog[i].y), kAnalog[i].tip);
+        renderIconToggle(kAnalog[i].img, analogToken(false, kAnalog[i].x, kAnalog[i].y), tr(kAnalog[i].tip));
     }
     ImGui::SameLine(0.0f, 6.0f);
     renderSpinButton("AnalogicSpinLeft",  tr("macros.spin_ccw"), false, true, false);
@@ -459,7 +474,7 @@ void MacroCreatorModal::renderTokenPicker() {
     ImGui::TextDisabled("R");
     for (int i = 0; i < kAnalogCount; ++i) {
         ImGui::SameLine(0.0f, 3.0f);
-        renderIconToggle(kAnalog[i].img, analogToken(true, kAnalog[i].x, kAnalog[i].y), kAnalog[i].tip);
+        renderIconToggle(kAnalog[i].img, analogToken(true, kAnalog[i].x, kAnalog[i].y), tr(kAnalog[i].tip));
     }
     ImGui::SameLine(0.0f, 6.0f);
     renderSpinButton("AnalogicSpinLeft",  tr("macros.spin_ccw"), false, true, true);
@@ -650,32 +665,33 @@ void MacroCreatorModal::renderReference() {
 
         if (ImGui::BeginTabItem(tr("macros.ref_operators"))) {
             ImGui::Spacing();
-            static const struct { const char* syntax; const char* effect; } kOps[] = {
-                { "A, B, C",        "Sequence: A then B then C (200 ms each)" },
-                { "A + Y",          "Combo: A and Y at the same time" },
-                { "B=1000",         "Hold B for 1000 ms" },
-                { "500",            "Wait (pause) of 500 ms" },
-                { "A*5000",         "Repeat A for 5000 ms (200 ms interval)" },
-                { "A*1000/10",      "Repeat A 10 times in 1000 ms" },
-                { "A*UP",           "Repeat while physical button held" },
-                { "A*DO",           "Toggle: start on press, stop on next press" },
-                { "(A,B)*5000",     "Loop sequence A,B for 5000 ms" },
-                { "(A,B)*1000/5",   "Loop sequence 5 times in 1000 ms" },
-                { "(A,B)*UP",       "Loop sequence while button held" },
-                { "(A,B)*DO",       "Toggle sequence on/off" },
+            static const struct { const char* syntax; const char* effectKey; } kOps[] = {
+                { "A, B, C",        "macros.ref_op_sequence" },
+                { "A + Y",          "macros.ref_op_combo" },
+                { "B=1000",         "macros.ref_op_hold" },
+                { "500",            "macros.ref_op_wait" },
+                { "A*5000",         "macros.ref_op_repeat_ms" },
+                { "A*1000/10",      "macros.ref_op_repeat_count" },
+                { "A*UP",           "macros.ref_op_repeat_held" },
+                { "A*DO",           "macros.ref_op_repeat_toggle" },
+                { "(A,B)*5000",     "macros.ref_op_group_ms" },
+                { "(A,B)*1000/5",   "macros.ref_op_group_count" },
+                { "(A,B)*UP",       "macros.ref_op_group_held" },
+                { "(A,B)*DO",       "macros.ref_op_group_toggle" },
+                { "A,B*1000",       "macros.ref_op_repeat_last" },
             };
             constexpr int kOpsRows = (int)(sizeof(kOps) / sizeof(kOps[0]));
 
             if (ImGui::BeginTable("##ref_ops", 2,
                     ImGuiTableFlags_BordersOuter | ImGuiTableFlags_BordersInnerH |
                     ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit)) {
-                ImGui::TableSetupColumn("Syntax", ImGuiTableColumnFlags_WidthFixed, 140.0f);
-                ImGui::TableSetupColumn("Effect", ImGuiTableColumnFlags_WidthStretch);
+                ImGui::TableSetupColumn(tr("macros.ref_col_syntax"), ImGuiTableColumnFlags_WidthFixed, 140.0f);
+                ImGui::TableSetupColumn(tr("macros.ref_col_effect"), ImGuiTableColumnFlags_WidthStretch);
                 ImGui::TableHeadersRow();
                 for (int i = 0; i < kOpsRows; i++) {
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted(kOps[i].syntax);
-                    ImGui::TableSetColumnIndex(1); ImGui::TextDisabled("%s", kOps[i].effect);
+                    ImGui::TableSetColumnIndex(1); ImGui::TextDisabled("%s", tr(kOps[i].effectKey));
                 }
                 ImGui::EndTable();
             }
@@ -684,35 +700,35 @@ void MacroCreatorModal::renderReference() {
 
         if (ImGui::BeginTabItem(tr("macros.ref_buttons"))) {
             ImGui::Spacing();
-            static const struct { const char* token; const char* desc; } kBtns[] = {
-                { "A  B  X  Y",         "Face buttons" },
-                { "L1  R1",             "LB / RB  (bumpers)" },
-                { "L2  R2",             "LT / RT  (triggers)" },
-                { "L3  R3",             "LS / RS  (stick clicks)" },
-                { "CU  CD  CL  CR",     "D-pad  Up / Down / Left / Right" },
-                { "CUR  CUL  CDR  CDL", "D-pad diagonals" },
-                { "ST  SE",             "Start / Select (Back)" },
-                { "LAX  LAY",           "Left stick  X / Y  [-1.0 .. 1.0]" },
-                { "RAX  RAY",           "Right stick X / Y  [-1.0 .. 1.0]" },
+            static const struct { const char* token; const char* descKey; } kBtns[] = {
+                { "A  B  X  Y",         "macros.ref_btn_face" },
+                { "L1  R1",             "macros.ref_btn_bumpers" },
+                { "L2  R2",             "macros.ref_btn_triggers" },
+                { "L3  R3",             "macros.ref_btn_stick_clicks" },
+                { "CU  CD  CL  CR",     "macros.ref_btn_dpad" },
+                { "CUR  CUL  CDR  CDL", "macros.ref_btn_dpad_diagonals" },
+                { "ST  SE",             "macros.ref_btn_start_select" },
+                { "LAX  LAY",           "macros.ref_btn_left_stick" },
+                { "RAX  RAY",           "macros.ref_btn_right_stick" },
             };
             constexpr int kBtnsRows = (int)(sizeof(kBtns) / sizeof(kBtns[0]));
 
             if (ImGui::BeginTable("##ref_btns", 2,
                     ImGuiTableFlags_BordersOuter | ImGuiTableFlags_BordersInnerH |
                     ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit)) {
-                ImGui::TableSetupColumn("Token", ImGuiTableColumnFlags_WidthFixed, 180.0f);
+                ImGui::TableSetupColumn(tr("macros.ref_col_token"), ImGuiTableColumnFlags_WidthFixed, 180.0f);
                 ImGui::TableSetupColumn("",      ImGuiTableColumnFlags_WidthStretch);
                 ImGui::TableHeadersRow();
                 for (int i = 0; i < kBtnsRows; i++) {
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted(kBtns[i].token);
-                    ImGui::TableSetColumnIndex(1); ImGui::TextDisabled("%s", kBtns[i].desc);
+                    ImGui::TableSetColumnIndex(1); ImGui::TextDisabled("%s", tr(kBtns[i].descKey));
                 }
                 ImGui::EndTable();
             }
 
             ImGui::Spacing();
-            ImGui::TextDisabled("Analog tip: diagonals use +/-0.71 (cos/sin 45deg), not +/-0.5");
+            ImGui::TextDisabled("%s", tr("macros.ref_analog_tip"));
             ImGui::EndTabItem();
         }
 
