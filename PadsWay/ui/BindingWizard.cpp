@@ -431,7 +431,7 @@ void BindingWizard::renderBinding() {
                     bool isY = (step.mapping.axis_target.find("_y") != std::string::npos);
                     promptText = isY ? tr("wizard.press_dpad_down") : tr("wizard.press_dpad_right");
                 } else {
-                    promptText = step.mapping.prompt.c_str();
+                    promptText = tr(step.mapping.prompt_key);
                 }
             } else if (t == "dpad") {
                 promptText = tr("wizard.press_dpad");
@@ -960,7 +960,7 @@ void BindingWizard::loadStateMap() {
             e.type    = val.value("type",    "");
             e.physical= val.value("physical","");
             e.axis_target     = val.value("axis_target",     "");
-            e.prompt          = val.value("prompt",          "");
+            e.prompt_key      = val.value("prompt_key",      "");
             e.invert_if_positive = val.value("invert_if_positive", false);
             e.direction       = val.value("direction",       "");
             m_stateMap[key]   = e;

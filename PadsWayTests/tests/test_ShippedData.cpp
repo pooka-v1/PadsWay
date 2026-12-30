@@ -232,6 +232,23 @@ TEST_CASE("Shipped UI strings: strings_en.json and strings_es.json have the same
     for (const auto& key : es) { CAPTURE(key); CHECK(en.count(key) == 1); }
 }
 
+TEST_CASE("Shipped state_map.json: every axis and trigger prompt exists in the UI strings", "[ShippedData]") {
+    REQUIRE_SHIPPED_DATA(dataDir);
+    std::set<std::string> en;   // the es/en parity test above covers the other language
+    flattenStringKeys(readJson(dataDir / "strings" / "strings_en.json"), "", en);
+
+    const json root = readJson(dataDir / "state_map.json");
+    int checked = 0;
+    for (const auto& [state, entry] : root["state_map"].items()) {
+        const std::string type = entry.value("type", "");
+        if (type != "axis" && type != "trigger") continue;
+        CAPTURE(state);
+        CHECK(en.count(entry.value("prompt_key", "")) == 1);
+        ++checked;
+    }
+    CHECK(checked == 6);
+}
+
 TEST_CASE("Shipped touch_zone_templates.json: every template has regions with unique ids",
           "[ShippedData]") {
     REQUIRE_SHIPPED_DATA(dataDir);
