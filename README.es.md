@@ -1,5 +1,7 @@
 # PadsWay
 
+[Read in English](README.md)
+
 ## Qué es
 
 Es una aplicación que permite gestionar y personalizar mandos de juegos de PC por medio de
@@ -16,8 +18,6 @@ Las personalizaciones pueden ser un tipo de input distinto (que un mando de Sony
 DirectInput, se muestre como uno de Xbox, de tipo XInput, o al revés), recolocación de botones,
 macros, perfiles para distintos juegos y hasta bots de automatización de tareas, adaptando la
 experiencia de juego a nuestros gustos.
-
-[Read in English](README.md)
 
 ## Ventajas
 
@@ -107,12 +107,13 @@ probado con:
     L/R se pulsan también L1/R1. Se corrige con un perfil de juego.
   - El botón Home no llega por USB y por Bluetooth no responde siempre.
 
-> **Salida DualShock 4 y mandos con el mismo identificador.** La salida virtual DualShock 4 se
-> presenta como un DualShock 4 v1 (`054C:05C4`), y PadsWay reconoce su propio mando virtual por
-> ese identificador. Por eso, con la salida DualShock 4, ignora un **DualShock 4 v1 físico** y un
-> **8BitDo Zero 2 emparejado en modo macOS**, que usa el mismo. Solución: usa la salida Xbox, o
-> pon `"virtual_direct_pid": "09CC"` en `data/virtualpad.json` (si no tienes también un
-> DualShock 4 v2, que usa ese). Con un v1 y un v2 a la vez, por ahora no hay solución.
+> **Antes de instalar, ten en cuenta:**
+> - **No hay vibración**, con ningún mando.
+> - **El DualShock 4 v1 no funciona con la salida DualShock 4** tal como viene de fábrica: usa la
+>   salida Xbox.
+>
+> Más detalles y otras soluciones, en
+> [Limitaciones conocidas](docs/TECHNICAL.es.md#limitaciones-conocidas).
 
 ---
 
