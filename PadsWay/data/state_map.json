@@ -22,34 +22,34 @@
     "triggerL": {
       "physical": "l2", "type": "trigger",
       "axis_target": "trigger_l",
-      "prompt": "Aprieta L2 (gatillo izquierdo)",
+      "prompt_key": "wizard.press_trigger_l",
       "invert_if_positive": false
     },
     "triggerR": {
       "physical": "r2", "type": "trigger",
       "axis_target": "trigger_r",
-      "prompt": "Aprieta R2 (gatillo derecho)",
+      "prompt_key": "wizard.press_trigger_r",
       "invert_if_positive": false
     },
 
     "leftX": {
       "type": "axis", "axis_target": "left_x",
-      "prompt": "Empuja el stick izquierdo a la DERECHA",
+      "prompt_key": "wizard.push_left_x",
       "invert_if_positive": false
     },
     "leftY": {
       "type": "axis", "axis_target": "left_y",
-      "prompt": "Empuja el stick izquierdo hacia ABAJO",
+      "prompt_key": "wizard.push_left_y",
       "invert_if_positive": true
     },
     "rightX": {
       "type": "axis", "axis_target": "right_x",
-      "prompt": "Empuja el stick derecho a la DERECHA",
+      "prompt_key": "wizard.push_right_x",
       "invert_if_positive": false
     },
     "rightY": {
       "type": "axis", "axis_target": "right_y",
-      "prompt": "Empuja el stick derecho hacia ABAJO",
+      "prompt_key": "wizard.push_right_y",
       "invert_if_positive": true
     },
 

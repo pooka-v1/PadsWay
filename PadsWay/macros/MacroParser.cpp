@@ -2,7 +2,25 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
-#include <stdexcept>
+
+using ErrorCode = MacroParseError::Code;
+
+const char* MacroParseError::codeName(Code code) {
+    switch (code) {
+        case Code::Empty:             return "empty";
+        case Code::UnexpectedText:    return "unexpected_text";
+        case Code::PartialLoop:       return "partial_loop";
+        case Code::ExpectedToken:     return "expected_token";
+        case Code::UnknownToken:      return "unknown_token";
+        case Code::UnknownRepeatMode: return "unknown_repeat_mode";
+        case Code::RepeatCountZero:   return "repeat_count_zero";
+        case Code::ExpectedInteger:   return "expected_integer";
+        case Code::ExpectedNumber:    return "expected_number";
+        case Code::ExpectedChar:      return "expected_char";
+        case Code::Count:             break;
+    }
+    return "";
+}
 
 // ============================================================
 //  Public entry point
@@ -10,7 +28,7 @@
 
 void MacroParser::parse(const std::string& execution, Macro& macro) {
     if (execution.empty())
-        throw std::runtime_error("Macro execution string is empty");
+        throw MacroParseError(ErrorCode::Empty, "Macro execution string is empty");
     std::string upper(execution);
     std::transform(upper.begin(), upper.end(), upper.begin(),
                    [](unsigned char c) { return std::toupper(c); });
@@ -24,44 +42,37 @@ void MacroParser::parse(const std::string& execution, Macro& macro) {
 
 void MacroParser::doParse(Macro& macro) {
     skipWS();
+    if (atEnd())
+        throw MacroParseError(ErrorCode::Empty, "Macro execution string is empty");
 
-    ParsedSeq       seq;
-    MacroRepeatMode mode    = MacroRepeatMode::Once;
-    int             totalMs = 0;
-    int             cycleMs = 0;
+    // A repeat belongs to the macro itself only when the whole text is one repeated item ("A*UP",
+    // "(A, B)*5000"). Those stay as a runtime loop, which is what makes *UP and *DO possible.
+    ParsedSeq  seq = parseAtom();
+    RepeatSpec rs;                          // Once
+    skipWS();
+    if (!atEnd() && peek() == '*') {
+        consume();                          // '*'
+        rs = parseRepeatSpec(seq.durationMs);
+        skipWS();
+    }
 
-    if (!atEnd() && peek() == '(') {
-        // Parenthesized group: (sequence) [*repeat_spec]
-        consume();                          // '('
-        seq = parseSequence();
+    // Anything after it means a sequence, where each repeat applies to its own item only: start
+    // over and let parseItem() unroll them.
+    if (!atEnd()) {
+        m_pos = 0;
+        rs    = RepeatSpec{};
+        seq   = parseSequence();
         skipWS();
-        expectChar(')');
-        skipWS();
-        if (!atEnd() && peek() == '*') {
-            consume();                      // '*'
-            auto rs = parseRepeatSpec(seq.durationMs);
-            mode    = rs.mode;
-            totalMs = rs.totalMs;
-            cycleMs = rs.cycleMs > 0 ? rs.cycleMs : seq.durationMs;
-        } else {
-            mode    = MacroRepeatMode::Once;
-            cycleMs = seq.durationMs;
-        }
-    } else {
-        // Bare sequence, optionally followed by *repeat_spec
-        seq = parseSequence();
-        skipWS();
-        if (!atEnd() && peek() == '*') {
-            consume();                      // '*'
-            auto rs = parseRepeatSpec(seq.durationMs);
-            mode    = rs.mode;
-            totalMs = rs.totalMs;
-            cycleMs = rs.cycleMs > 0 ? rs.cycleMs : seq.durationMs;
-        } else {
-            mode    = MacroRepeatMode::Once;
-            cycleMs = seq.durationMs;
+        if (!atEnd()) {                     // never drop text silently: the editor would call it valid
+            const std::string found = wholeCharAtPos();
+            throw MacroParseError(ErrorCode::UnexpectedText,
+                                  "Unexpected '" + found + "' at position " + std::to_string(m_pos), m_pos, found);
         }
     }
+
+    const MacroRepeatMode mode    = rs.mode;
+    const int             totalMs = rs.totalMs;
+    const int             cycleMs = rs.cycleMs > 0 ? rs.cycleMs : seq.durationMs;
 
     // tick() uses pos = elapsed % cycleMs to match steps, so all step timings
     // must fit within [0, cycleMs). Scale proportionally when N/M caused cycleMs
@@ -115,13 +126,28 @@ MacroParser::ParsedSeq MacroParser::parseSequence() {
 }
 
 // ============================================================
-//  Item  ::=  NUMBER                       (wait)
-//           | '(' sequence ')' ['*' spec]  (inline group, possibly repeated)
-//           | combo ['=' NUMBER]           (press / hold)
-//  Returns steps with offsets from 0.
+//  Item  ::=  atom ['*' spec]              (the repeat applies to this item only)
 // ============================================================
 
 MacroParser::ParsedSeq MacroParser::parseItem() {
+    ParsedSeq atom = parseAtom();
+    skipWS();
+    if (!atEnd() && peek() == '*') {
+        consume();  // '*'
+        RepeatSpec rs = parseRepeatSpec(atom.durationMs);
+        return unroll(atom, rs);
+    }
+    return atom;
+}
+
+// ============================================================
+//  Atom  ::=  NUMBER                       (wait)
+//           | '(' sequence ')'             (group)
+//           | combo ['=' NUMBER]           (press / hold)
+//  Returns steps with offsets from 0. Leaves a following '*' for the caller.
+// ============================================================
+
+MacroParser::ParsedSeq MacroParser::parseAtom() {
     skipWS();
 
     // Bare number → wait (no effect, just duration)
@@ -130,19 +156,13 @@ MacroParser::ParsedSeq MacroParser::parseItem() {
         return { {}, ms };
     }
 
-    // Inline group: ( sequence ) [ * repeat_spec ]
+    // Group: ( sequence )
     if (!atEnd() && peek() == '(') {
         consume();  // '('
         ParsedSeq inner = parseSequence();
         skipWS();
         expectChar(')');
-        skipWS();
-        if (!atEnd() && peek() == '*') {
-            consume();  // '*'
-            RepeatSpec rs = parseRepeatSpec(inner.durationMs);
-            return unroll(inner, rs);
-        }
-        return inner;  // group without repeat → run once inline
+        return inner;
     }
 
     // Regular combo: one or more tokens joined by '+'
@@ -166,14 +186,14 @@ MacroParser::ParsedSeq MacroParser::parseItem() {
 }
 
 // ============================================================
-//  Unroll: expand a timed group into a flat step list.
-//  Used when (seq)*N appears inside a larger sequence.
-//  *UP and *DO cannot be unrolled — only allowed at the top level.
+//  Unroll: expand a timed repeat into a flat step list.
+//  Used when a repeated item is part of a larger sequence.
+//  *UP and *DO have no known length, so they can only repeat the whole macro.
 // ============================================================
 
 MacroParser::ParsedSeq MacroParser::unroll(const ParsedSeq& inner, const RepeatSpec& rs) {
     if (rs.mode == MacroRepeatMode::UntilRelease || rs.mode == MacroRepeatMode::Toggle)
-        throw std::runtime_error("*UP and *DO are only allowed at the top level, not inside a sequence");
+        throw MacroParseError(ErrorCode::PartialLoop, "*UP and *DO can only repeat the whole macro: (A, B)*UP");
 
     int cycleMs = rs.cycleMs > 0 ? rs.cycleMs : inner.durationMs;
     if (cycleMs <= 0) cycleMs = 1;
@@ -247,12 +267,14 @@ void MacroParser::parseToken(MacroEffect& effect) {
     skipWS();
 
     // Read the alphabetic part of the token name
+    const int   tokenPos = m_pos;
     std::string name;
     while (!atEnd() && std::isupper((unsigned char)peek()))
         name += consume();
 
     if (name.empty())
-        throw std::runtime_error("Expected token name at position " + std::to_string(m_pos));
+        throw MacroParseError(ErrorCode::ExpectedToken,
+                              "Expected token name at position " + std::to_string(m_pos), m_pos);
 
     // ---- Analog token: exactly [LR]A[XY] followed by a float ----
     if (name.size() == 3
@@ -304,7 +326,9 @@ void MacroParser::parseToken(MacroEffect& effect) {
     else if (name == "SE")  effect.btnSe = true;
     else if (name == "HO")  { /* home button — not injectable on Xbox 360 virtual pad */ }
     else
-        throw std::runtime_error("Unknown token: '" + name + "' at position " + std::to_string(m_pos));
+        throw MacroParseError(ErrorCode::UnknownToken,
+                              "Unknown token: '" + name + "' at position " + std::to_string(tokenPos),
+                              tokenPos, name);
 }
 
 // ============================================================
@@ -332,7 +356,8 @@ MacroParser::RepeatSpec MacroParser::parseRepeatSpec(int innerCycleMs) {
             rs.mode    = MacroRepeatMode::Toggle;
             rs.cycleMs = innerCycleMs;
         } else {
-            throw std::runtime_error("Unknown repeat mode '" + kw + "' — expected UP or DO");
+            throw MacroParseError(ErrorCode::UnknownRepeatMode,
+                                  "Unknown repeat mode '" + kw + "' — expected UP or DO", -1, kw);
         }
         return rs;
     }
@@ -345,7 +370,7 @@ MacroParser::RepeatSpec MacroParser::parseRepeatSpec(int innerCycleMs) {
         consume();  // '/'
         int M = parseInt();
         if (M <= 0)
-            throw std::runtime_error("Repeat count M must be > 0");
+            throw MacroParseError(ErrorCode::RepeatCountZero, "Repeat count M must be > 0");
         rs.mode    = MacroRepeatMode::TimedMs;
         rs.totalMs = N;
         rs.cycleMs = N / M;
@@ -366,7 +391,8 @@ MacroParser::RepeatSpec MacroParser::parseRepeatSpec(int innerCycleMs) {
 int MacroParser::parseInt() {
     skipWS();
     if (atEnd() || !std::isdigit((unsigned char)peek()))
-        throw std::runtime_error("Expected integer at position " + std::to_string(m_pos));
+        throw MacroParseError(ErrorCode::ExpectedInteger,
+                              "Expected integer at position " + std::to_string(m_pos), m_pos);
     int val = 0;
     while (!atEnd() && std::isdigit((unsigned char)peek()))
         val = val * 10 + (consume() - '0');
@@ -379,7 +405,8 @@ float MacroParser::parseFloat() {
     if (!atEnd() && peek() == '-') { consume(); sign = -1.0f; }
 
     if (atEnd() || !std::isdigit((unsigned char)peek()))
-        throw std::runtime_error("Expected number at position " + std::to_string(m_pos));
+        throw MacroParseError(ErrorCode::ExpectedNumber,
+                              "Expected number at position " + std::to_string(m_pos), m_pos);
 
     float val = 0.0f;
     while (!atEnd() && std::isdigit((unsigned char)peek()))
@@ -413,6 +440,13 @@ char MacroParser::peek() const {
     return m_src[m_pos];
 }
 
+std::string MacroParser::wholeCharAtPos() const {
+    int end = m_pos + 1;
+    while (end < (int)m_src.size() && ((unsigned char)m_src[end] & 0xC0) == 0x80)  // UTF-8 continuation bytes
+        ++end;
+    return m_src.substr(m_pos, end - m_pos);
+}
+
 char MacroParser::consume() {
     return m_src[m_pos++];
 }
@@ -420,7 +454,8 @@ char MacroParser::consume() {
 void MacroParser::expectChar(char c) {
     skipWS();
     if (atEnd() || peek() != c)
-        throw std::runtime_error(
-            std::string("Expected '") + c + "' at position " + std::to_string(m_pos));
+        throw MacroParseError(ErrorCode::ExpectedChar,
+                              std::string("Expected '") + c + "' at position " + std::to_string(m_pos),
+                              m_pos, std::string(1, c));
     consume();
 }

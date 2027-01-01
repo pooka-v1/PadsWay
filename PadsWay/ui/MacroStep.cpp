@@ -23,25 +23,25 @@ const TokenDef kButtons[] = {
 };
 
 const TokenDef kDpad[] = {
-    {"CrossMoveUp",        "CU",  "Up"},
-    {"CrossMoveUpRight",   "CUR", "Up-Right"},
-    {"CrossMoveRight",     "CR",  "Right"},
-    {"CrossMoveDownRight", "CDR", "Down-Right"},
-    {"CrossMoveDown",      "CD",  "Down"},
-    {"CrossMoveDownLeft",  "CDL", "Down-Left"},
-    {"CrossMoveLeft",      "CL",  "Left"},
-    {"CrossMoveUpLeft",    "CUL", "Up-Left"},
+    {"CrossMoveUp",        "CU",  "macros.dir_up"},
+    {"CrossMoveUpRight",   "CUR", "macros.dir_up_right"},
+    {"CrossMoveRight",     "CR",  "macros.dir_right"},
+    {"CrossMoveDownRight", "CDR", "macros.dir_down_right"},
+    {"CrossMoveDown",      "CD",  "macros.dir_down"},
+    {"CrossMoveDownLeft",  "CDL", "macros.dir_down_left"},
+    {"CrossMoveLeft",      "CL",  "macros.dir_left"},
+    {"CrossMoveUpLeft",    "CUL", "macros.dir_up_left"},
 };
 
 const AnalogDirDef kAnalog[] = {
-    {"AnalogicMoveUp",        0.0f,   1.0f,  "Up"},
-    {"AnalogicMoveUpRight",   0.71f,  0.71f, "Up-Right"},
-    {"AnalogicMoveRight",     1.0f,   0.0f,  "Right"},
-    {"AnalogicMoveDownRight",  0.71f, -0.71f, "Down-Right"},
-    {"AnalogicMoveDown",       0.0f,  -1.0f,  "Down"},
-    {"AnalogicMoveDownLeft",  -0.71f, -0.71f, "Down-Left"},
-    {"AnalogicMoveLeft",      -1.0f,   0.0f,  "Left"},
-    {"AnalogicMoveUpLeft",    -0.71f,  0.71f, "Up-Left"},
+    {"AnalogicMoveUp",        0.0f,   1.0f,  "macros.dir_up"},
+    {"AnalogicMoveUpRight",   0.71f,  0.71f, "macros.dir_up_right"},
+    {"AnalogicMoveRight",     1.0f,   0.0f,  "macros.dir_right"},
+    {"AnalogicMoveDownRight",  0.71f, -0.71f, "macros.dir_down_right"},
+    {"AnalogicMoveDown",       0.0f,  -1.0f,  "macros.dir_down"},
+    {"AnalogicMoveDownLeft",  -0.71f, -0.71f, "macros.dir_down_left"},
+    {"AnalogicMoveLeft",      -1.0f,   0.0f,  "macros.dir_left"},
+    {"AnalogicMoveUpLeft",    -0.71f,  0.71f, "macros.dir_up_left"},
 };
 
 // ---------------------------------------------------------------------------

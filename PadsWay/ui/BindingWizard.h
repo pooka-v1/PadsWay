@@ -100,7 +100,7 @@ private:
         std::string physical;           // "a", "l1", "lp" …
         std::string type;               // button | physical_only | trigger | axis | dpad
         std::string axis_target;        // left_x | trigger_l …
-        std::string prompt;             // shown to user during capture
+        std::string prompt_key;         // tr() key of the text shown during capture
         bool        invert_if_positive = false;
         std::string direction;          // dpad: up | down | left | right
     };
