@@ -589,6 +589,9 @@ paso:
     y 5 reparte 5 repeticiones en 5 segundos: una por segundo.
   - **Mientras pulsado**: se repite mientras mantengas pulsado el botón que lanza la macro.
   - **Alternar**: una pulsación lo pone en marcha y la siguiente lo para.
+
+  Estas dos últimas solo valen para la macro entera: elige todos los pasos antes de pulsar
+  **Crear repeticion**.
 - **Eliminar paso** (o **Eliminar rango**, con varios elegidos) y **Borrar todo**.
 
 **El texto de la macro** (la sección **DSL**): la misma macro escrita como texto, que se

@@ -603,9 +603,9 @@ Une los `state` del layout con lo que el asistente tiene que preguntar y escribi
     "btnA":     { "physical": "a",  "type": "button" },
     "btnLP":    { "physical": "lp", "type": "physical_only" },
     "triggerL": { "physical": "l2", "type": "trigger", "axis_target": "trigger_l",
-                  "prompt": "Aprieta L2 (gatillo izquierdo)", "invert_if_positive": false },
+                  "prompt_key": "wizard.press_trigger_l", "invert_if_positive": false },
     "leftY":    { "type": "axis", "axis_target": "left_y",
-                  "prompt": "Empuja el stick izquierdo hacia ABAJO", "invert_if_positive": true },
+                  "prompt_key": "wizard.push_left_y", "invert_if_positive": true },
     "dpadUp":   { "type": "dpad", "direction": "up" }
   }
 }
@@ -613,7 +613,9 @@ Une los `state` del layout con lo que el asistente tiene que preguntar y escribi
 
 - `button` escribe `physical` y `virtual`; `physical_only`, solo `physical` (paletas, Mute, clic del
   touchpad).
-- `invert_if_positive`: si al hacer lo que pide `prompt` el eje va a positivo, se guarda invertido.
+- `prompt_key`: clave del texto que pide el movimiento. El texto está en `data/strings/strings_*.json`, uno
+  por idioma (`wizard.push_left_y` es "Empuja el stick izquierdo hacia ABAJO").
+- `invert_if_positive`: si al hacer lo que pide ese texto el eje va a positivo, se guarda invertido.
 - Un elemento cuyo `state` no esté aquí no genera ningún paso en el asistente.
 
 ---

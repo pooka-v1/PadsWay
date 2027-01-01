@@ -1,12 +1,25 @@
 # PadsWay — Sintaxis de macros
 
-Cómo se escribe una macro como texto: el campo **DSL** del editor de macros. Para crearlas con el
-editor visual (iconos, pasos, repeticiones) no hace falta nada de esto: ver
-[Biblioteca de macros](MANUAL.es.md#biblioteca-de-macros) en el manual. Dónde se guardan las macros
-y cómo se asignan en los ficheros JSON →
-[referencia técnica](TECHNICAL.es.md#acción-macro--de-la-biblioteca-o-escrita-en-el-botón).
+Una **macro** es una secuencia de pulsaciones y movimientos de stick que PadsWay hace por ti al pulsar un
+solo botón: un combo de lucha, una ráfaga, un código.
 
-El editor tiene además una chuleta desplegable, **Referencia DSL**, debajo del campo de texto.
+Cada macro se guarda como una línea de texto. Por ejemplo, `CD, CR + X` es "cruceta abajo y, después,
+cruceta a la derecha y X a la vez". PadsWay lee ese texto de izquierda a derecha y lo convierte en una lista
+de pasos, cada uno con sus botones y su duración. Al lanzar la macro, los ejecuta en orden en el mando
+virtual, y el juego los recibe como si los pulsaras tú.
+
+Aquí se explica cómo escribir ese texto: los botones y los sticks, cómo combinarlos y repetirlos, cuánto
+dura cada paso y qué pasa si pulsas algo mientras la macro corre. Al final hay ejemplos para copiar.
+
+**No hace falta saber esto para crear macros**: el editor visual escribe el texto por ti. Ver
+[Biblioteca de macros](MANUAL.es.md#biblioteca-de-macros) en el manual. Te servirá para escribirlas a mano,
+retocarlas o entender las de otra persona.
+
+El texto se escribe en el campo **DSL** del editor de macros. DSL son las siglas de *Domain-Specific
+Language*, "lenguaje específico de dominio": un lenguaje pequeño, hecho para una sola cosa. El de PadsWay
+solo sirve para escribir macros. Debajo del campo hay una chuleta desplegable,
+**Referencia DSL**. Dónde se guardan las macros y cómo se asignan en los ficheros JSON →
+[referencia técnica](TECHNICAL.es.md#acción-macro--de-la-biblioteca-o-escrita-en-el-botón).
 
 Mayúsculas y minúsculas valen igual, y los espacios no cuentan: `cd=80,cl+y` es lo mismo que
 `CD=80, CL + Y`.
@@ -15,18 +28,29 @@ Mayúsculas y minúsculas valen igual, y los espacios no cuentan: `cd=80,cl+y` e
 
 ## Botones
 
-Las macros se escriben siempre con los nombres de un mando Xbox. Con la salida DualShock 4 se
-traducen por posición: A es Cruz, B es Círculo, X es Cuadrado e Y es Triángulo.
+`A`, `B`, `X` e `Y` son siempre los botones de un mando Xbox. Con la salida DualShock 4 se traducen por
+posición: A es Cruz, B es Círculo, X es Cuadrado e Y es Triángulo.
 
-| Nombre | Botón |
-|---|---|
-| `A` `B` `X` `Y` | A, B, X, Y |
-| `L1` `R1` | LB, RB |
-| `L2` `R2` | Gatillos, siempre a fondo |
-| `L3` `R3` | Clic de los sticks |
-| `ST` `SE` | Start, Select (Back) |
-| `CU` `CD` `CL` `CR` | Cruceta: arriba, abajo, izquierda, derecha |
-| `CUR` `CUL` `CDR` `CDL` | Cruceta en diagonal: arriba-derecha, arriba-izquierda, abajo-derecha, abajo-izquierda |
+Los nombres son cortos para que una macro larga quepa en una línea. Casi todos son iniciales en inglés:
+`L` es *Left* (izquierda), `R` *Right* (derecha), `U` *Up* (arriba), `D` *Down* (abajo) y `C` *Cross*
+(cruceta).
+
+| Nombre | Botón | De dónde viene |
+|---|---|---|
+| `A` `B` `X` `Y` | A, B, X, Y | La letra del propio botón |
+| `L1` `R1` | LB, RB | *Left* / *Right* 1, como en PlayStation |
+| `L2` `R2` | Gatillos LT, RT, siempre a fondo | *Left* / *Right* 2, como en PlayStation |
+| `L3` `R3` | Clic de los sticks | *Left* / *Right* 3, como en PlayStation |
+| `ST` | Start | Las dos primeras letras de *Start* |
+| `SE` | Select (Back) | Las dos primeras letras de *Select* |
+| `CU` | Cruceta arriba | *Cross Up* |
+| `CD` | Cruceta abajo | *Cross Down* |
+| `CL` | Cruceta izquierda | *Cross Left* |
+| `CR` | Cruceta derecha | *Cross Right* |
+| `CUR` | Cruceta arriba-derecha | *Cross Up Right* |
+| `CUL` | Cruceta arriba-izquierda | *Cross Up Left* |
+| `CDR` | Cruceta abajo-derecha | *Cross Down Right* |
+| `CDL` | Cruceta abajo-izquierda | *Cross Down Left* |
 
 El botón Home y el clic del touchpad no se pueden usar en macros. `HO` (Home) se acepta, pero no hace
 nada.
@@ -35,12 +59,15 @@ nada.
 
 El nombre del eje seguido de su valor, de `-1` a `1`: `LAX0.5`, `RAY-1`.
 
-| Nombre | Eje | -1 | 1 |
-|---|---|---|---|
-| `LAX` | Stick izquierdo, horizontal | Izquierda | Derecha |
-| `LAY` | Stick izquierdo, vertical | Abajo | Arriba |
-| `RAX` | Stick derecho, horizontal | Izquierda | Derecha |
-| `RAY` | Stick derecho, vertical | Abajo | Arriba |
+La primera letra es el stick, izquierdo (`L`) o derecho (`R`); la `A` es de *Analog* (analógico), y la
+última es el eje: `X` horizontal, `Y` vertical.
+
+| Nombre | Eje | -1 | 1 | De dónde viene |
+|---|---|---|---|---|
+| `LAX` | Stick izquierdo, horizontal | Izquierda | Derecha | *Left Analog X* |
+| `LAY` | Stick izquierdo, vertical | Abajo | Arriba | *Left Analog Y* |
+| `RAX` | Stick derecho, horizontal | Izquierda | Derecha | *Right Analog X* |
+| `RAY` | Stick derecho, vertical | Abajo | Arriba | *Right Analog Y* |
 
 - El decimal va con punto y con un número delante: `0.5`, no `.5`. Los positivos van sin signo:
   `LAX+0.5` da error.
@@ -69,6 +96,8 @@ El nombre del eje seguido de su valor, de `-1` a `1`: `LAX0.5`, `RAY-1`.
 | `A*DO` | Empieza al pulsar y para al volver a pulsar |
 | `(A, B)*5000` | Repite la secuencia entera. Vale con las cuatro formas |
 
+- **`UP` y `DO` vienen de lo que hace el botón**: *Up* es soltarlo y *Down*, pulsarlo. `*UP` repite hasta
+  que lo sueltas; `*DO`, hasta que lo vuelves a pulsar, así que puedes soltarlo y la macro sigue sola.
 - **El número es el tiempo, no las veces.** `(A, B)*1` no la ejecuta una vez: la corta al cabo de 1 ms.
   Para una sola vez, no pongas repetición.
 - Si el tiempo se acaba a mitad de la secuencia, la macro se corta ahí.
@@ -77,15 +106,20 @@ El nombre del eje seguido de su valor, de `-1` a `1`: `LAX0.5`, `RAY-1`.
 
 ### Repetir solo una parte
 
-Pon entre paréntesis lo que se repite: `A, 200, (B + X)*3000` pulsa A, espera y repite B + X durante 3
-segundos. Dos cosas a tener en cuenta:
+El `*` repite solo el paso que lleva delante. Para repetir varios pasos, ponlos entre paréntesis:
 
-- **Sin paréntesis, el `*` del final repite toda la macro**: `A, B*3000` es lo mismo que `(A, B)*3000`.
-  Para repetir solo B, `A, (B)*3000`.
-- **Si la macro empieza por la repetición y sigue con más pasos, mete todo entre otros paréntesis**:
-  `((A)*3000, B)`. Escrito `(A)*3000, B`, el paso B se pierde, sin ningún aviso.
+| Se escribe | Qué hace |
+|---|---|
+| `A, B*3000` | Pulsa A una vez y luego repite B durante 3 segundos |
+| `A*3000, B` | Repite A durante 3 segundos y luego pulsa B una vez |
+| `A, B + X*3000` | Pulsa A una vez y luego repite B + X, los dos a la vez |
+| `A, (B, X)*3000, Y` | Pulsa A, repite la secuencia B, X durante 3 segundos y termina con Y |
 
-`*UP` y `*DO` solo valen para la macro entera, nunca para una parte.
+`*UP` y `*DO` solo valen para la macro entera: `A*UP` o `(A, B)*UP`. En una parte, como en `A, B*UP`, dan
+error.
+
+Si sobra texto que no se entiende, como en `A B` (falta la coma), el editor da error y dice en qué
+posición está.
 
 ---
 
@@ -102,13 +136,23 @@ siguiente sin hueco.
 
 **Mantener algo sin cortes.** En una repetición, el hueco se nota: el botón se suelta y se vuelve a pulsar
 en cada vuelta. Para machacar un botón es lo que quieres; para correr o apuntar, no. Con `=` no hay
-hueco:
+hueco.
+
+Un ejemplo: en *Final Fantasy VII* quieres andar y correr con el stick izquierdo, según cuánto lo empujes.
+Para andar no hace falta ninguna macro: basta con el stick. Para correr hay que mantener además el botón de
+correr, así que creas una macro para cada dirección. El botón tiene que estar pulsado todo el tiempo, o el
+personaje correrá a tirones. Esta es la de la derecha:
 
 ```
 (LAX1 + A=200)*UP
 ```
 
-Mantiene el stick a la derecha y A pulsado, sin cortes, mientras no sueltes el botón.
+Mantiene el stick a la derecha y A pulsado, sin cortes, hasta que sueltes el stick. Las otras tres cambian
+solo la dirección: `LAX-1` izquierda, `LAY1` arriba y `LAY-1` abajo.
+
+Para usarlas, divide cada dirección del stick en dos [rangos](MANUAL.es.md#rangos) en el Mapeador o en el
+perfil del juego: en la primera mitad del recorrido, el propio stick (andar); en la segunda, la macro
+(correr).
 
 **Pasos demasiado cortos.** La mayoría de los juegos leen el mando una vez por fotograma, cada 16 ms a 60
 fps: un paso más corto se puede perder. Para una dirección, 30-40 ms suelen bastar; para un botón, unos
@@ -130,7 +174,8 @@ Mientras corre una macro, tu mando sigue funcionando y se suma a ella. Hay dos c
 
 ## Ejemplos
 
-Todos se pueden copiar tal cual en el campo DSL.
+Todos se pueden copiar tal cual en el campo DSL. Si un ejemplo trae varias macros, hay una por línea: crea
+cada una por separado.
 
 **Dos botones a la vez** (presas de Soul Calibur, incómodas en un mando de PlayStation)
 ```
@@ -160,6 +205,16 @@ CL=30, CD=50, CDL + L1=80
 ```
 CU, CU, CD, CD, CL, CR, CL, CR, B, A, ST
 ```
+
+**Correr con el stick** (*Final Fantasy VII*): cuatro macros, una por dirección (derecha, izquierda, arriba y
+abajo). Cómo se montan, en [Tiempos](#tiempos)
+```
+(LAX1 + A=200)*UP
+(LAX-1 + A=200)*UP
+(LAY1 + A=200)*UP
+(LAY-1 + A=200)*UP
+```
+Si en tu juego se corre con otro botón, cambia la `A` por el que sea.
 
 **Límite de Auron** (*Final Fantasy X*, Banishing Blade)
 ```
