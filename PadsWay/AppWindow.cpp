@@ -69,8 +69,17 @@ int AppWindow::run() {
         };
         ImFont* font = io.Fonts->AddFontFromFileTTF(
             "C:\\Windows\\Fonts\\segoeui.ttf", vpCfgEarly.fontSize, nullptr, kRanges);
-        if (!font)
+        if (!font) {
             io.Fonts->AddFontDefault();
+        } else {
+            // Segoe UI has no glyph for some arrows (↘ ↖ ↕). Merging Segoe UI Symbol fills only
+            // those gaps: the first font wins for every character both of them have.
+            static const ImWchar kArrowRange[] = { 0x2190, 0x21FF, 0 };
+            ImFontConfig mergeCfg;
+            mergeCfg.MergeMode = true;
+            io.Fonts->AddFontFromFileTTF(
+                "C:\\Windows\\Fonts\\seguisym.ttf", vpCfgEarly.fontSize, &mergeCfg, kArrowRange);
+        }
     }
 
     ImGui::StyleColorsDark();

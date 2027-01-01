@@ -5,13 +5,13 @@
 struct TokenDef {
     const char* img;
     const char* token;
-    const char* tip;
+    const char* tip;    // kButtons: the button name as is; kDpad: tr() key
 };
 
 struct AnalogDirDef {
     const char* img;
     float       x, y;
-    const char* tip;
+    const char* tip;    // tr() key
 };
 
 extern const TokenDef     kButtons[];
