@@ -193,7 +193,7 @@ programas pueden usarlos. Si ya no los necesitas, quítalos también desde Aplic
 
 ## Licencia
 
-PadsWay se distribuye bajo la [Licencia MIT](LICENSE) — © 2026 pooka-v1.
+PadsWay se distribuye bajo la [Licencia MIT](LICENSE) — © 2026-2027 pooka-v1.
 
 Se apoya en el trabajo (también MIT) de [Nefarius](https://github.com/nefarius)
 ([ViGEmBus](https://github.com/nefarius/ViGEmBus), [HidHide](https://github.com/nefarius/HidHide))

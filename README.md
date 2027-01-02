@@ -187,7 +187,7 @@ them. If you no longer need them, remove them from Installed apps too.
 
 ## License
 
-PadsWay is distributed under the [MIT License](LICENSE) — © 2026 pooka-v1.
+PadsWay is distributed under the [MIT License](LICENSE) — © 2026-2027 pooka-v1.
 
 It builds on the work (also MIT) of [Nefarius](https://github.com/nefarius)
 ([ViGEmBus](https://github.com/nefarius/ViGEmBus), [HidHide](https://github.com/nefarius/HidHide)) and
