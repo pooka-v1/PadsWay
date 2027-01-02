@@ -1,5 +1,7 @@
 # PadsWay — Sintaxis de macros
 
+[Read in English](MACROS.md)
+
 Una **macro** es una secuencia de pulsaciones y movimientos de stick que PadsWay hace por ti al pulsar un
 solo botón: un combo de lucha, una ráfaga, un código.
 

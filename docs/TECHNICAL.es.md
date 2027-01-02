@@ -1,5 +1,7 @@
 # PadsWay — Referencia técnica
 
+[Read in English](TECHNICAL.md)
+
 Cómo funciona PadsWay por debajo, qué hay en sus ficheros y cómo tocarlos a mano. Para el uso
 normal no hace falta nada de esto: ver el [Manual de usuario](MANUAL.es.md).
 

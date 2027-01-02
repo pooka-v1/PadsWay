@@ -1,5 +1,7 @@
 # PadsWay — Manual de usuario
 
+[Read in English](MANUAL.md)
+
 Cómo se usa PadsWay, pestaña a pestaña. Los detalles técnicos (ficheros JSON, HID, formatos)
 están en la [Referencia técnica](TECHNICAL.es.md).
 
