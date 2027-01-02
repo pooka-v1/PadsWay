@@ -166,7 +166,8 @@ ajustes en su propia carpeta. Sin él, se comporta como una copia instalada y lo
 - La interfaz arranca **en inglés**. Para pasarla a español, cierra PadsWay, pon
   `"locale": "es"` en `data/virtualpad.json` (dentro de la carpeta de tus ajustes, ver la tabla) y
   vuelve a abrirlo.
-- Arranca **sin ningún mando configurado**: es normal. Lo configuras con el
+- Los mandos de la lista de [Mandos aceptados](#mandos-aceptados) vienen **ya emparejados**, menos el
+  adaptador GBros. Cualquier otro lo configuras con el
   [asistente de emparejamiento](docs/MANUAL.es.md#asistente-de-emparejamiento-de-mando); la
   [guía rápida](QUICK_START.es.md) lo explica paso a paso.
 

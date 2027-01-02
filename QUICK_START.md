@@ -1,8 +1,9 @@
 # PadsWay — Installation Guide (Quick Start)
 
 A short guide to get PadsWay running from scratch: install it (with the installer, which sets up
-the drivers for you, or with the portable zip plus the drivers by hand) and pair your controller. For the technical details (`controllers.json` format, manual editing,
-per-controller button maps, etc.) see the [full README](README.md).
+the drivers for you, or with the portable zip plus the drivers by hand) and pair your controller. For
+the technical details (`controllers.json` format, manual editing, per-controller button maps, etc.) see
+the [technical reference](docs/TECHNICAL.md).
 
 [Leer en español](QUICK_START.es.md)
 
@@ -121,8 +122,9 @@ images/       (controller and macro icons)
    The file is created on the first launch. It's inside the PadsWay folder with the portable
    zip, and in `%LOCALAPPDATA%\PadsWay\data\` with the installer (paste that path in the Explorer
    address bar). Save and reopen the app.
-3. Being a clean build, it starts with **no controllers configured**. That's expected — you
-   set yours up in the next step.
+3. The [controllers PadsWay supports](README.md#supported-controllers) come **already paired**, except
+   the GBros. adapter. If yours is one of them, connect it and go straight to
+   [section 6](#6-use-it-in-a-game). If not, set it up in the next step.
 
 ---
 
@@ -157,13 +159,13 @@ the wizard's 5 stages:
    > **Controllers with a gyroscope (8BitDo Pro 3 / Pro 2 D-mode, DualShock 4, DualSense):** the wizard
    > adds an extra IMU calibration pass right after the axes — hold the controller still, flip
    > it over once, then repeat a move-to-extreme gesture per axis. See
-   > [*Gyroscope / Accelerometer (IMU)*](README.md#gyroscope--accelerometer-imu) in the README
+   > [*Gyroscope / Accelerometer (IMU)*](docs/MANUAL.md#gyroscope--accelerometer-imu) in the manual
    > for mapping it to actions afterward.
 
    > **Controllers with a touchpad (DualShock 4, DualSense):** the wizard adds a
    > `touch_surface` calibration pass too — lift your finger, tap a short confirmation pattern,
-   > then sweep the full X range and the full Y range. See [*Touchpad*](README.md#touchpad) in
-   > the README for the 5 surface modes (Mouse/Analog/Gesture/Zones/Unassigned) you can pick
+   > then sweep the full X range and the full Y range. See [*Touchpad*](docs/MANUAL.md#touchpad) in
+   > the manual for the 5 surface modes (Mouse/Analog/Gesture/Zones/Unassigned) you can pick
    > afterward.
 
 **4. Test it — Pads tab.** Open the **Pads** tab and check the controller responds. If it does,
@@ -194,9 +196,10 @@ it's ready to use in your games.
 
 ## 8. (Optional) Touchpad
 
-If your controller has one (DualShock 4, DualSense), open the **Mapper** tab, click the touchpad
-in the pad image, and pick a surface mode — Mouse, Analog, Gesture, or Zones. Full detail on the
-5 modes, the gesture catalog, and zone templates → [*Touchpad*](README.md#touchpad) in the README.
+If your controller has one (DualShock 4, DualSense), open the **Mapper** (**Pads** tab), click the
+touchpad in the pad image, and pick a surface mode — Mouse, Analog, Gesture, or Zones. Full detail on
+the 5 modes, the gesture catalog, and zone templates → [*Touchpad*](docs/MANUAL.md#touchpad) in the
+manual.
 
 ---
 
@@ -214,4 +217,5 @@ in the pad image, and pick a surface mode — Mouse, Analog, Gesture, or Zones. 
 
 ---
 
-> Full technical docs → [README.md](README.md) · Macro syntax → [MACROS.md](docs/MACROS.md)
+> More documentation → [README](README.md) · [User manual](docs/MANUAL.md) ·
+> [Technical reference](docs/TECHNICAL.md) · [Macro syntax](docs/MACROS.md)

@@ -121,8 +121,9 @@ images/       (iconos del mando y de las macros)
    El fichero se crea en el primer arranque. Con el zip portable está dentro de la carpeta de
    PadsWay; con el instalador, en `%LOCALAPPDATA%\PadsWay\data\` (pega esa ruta en la barra de
    direcciones del Explorador). Guarda y vuelve a abrir la app.
-3. Al ser una versión limpia, arranca **sin ningún mando configurado**. Es normal: lo
-   configuras tú en el paso siguiente.
+3. Los [mandos que PadsWay soporta](README.es.md#mandos-aceptados) vienen **ya emparejados**, menos el
+   adaptador GBros. Si el tuyo es uno de ellos, conéctalo y pasa a la
+   [sección 6](#6-usarlo-en-un-juego). Si no, configúralo en el paso siguiente.
 
 ---
 

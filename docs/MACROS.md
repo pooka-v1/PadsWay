@@ -1,301 +1,232 @@
-# PadsWay — Macro System
-
-Macros can be defined in two ways:
-
-**Option A — inline in `data/controllers.json`** (the macro lives alongside the button):
-```json
-"15": { "type": "macro", "name": "MacroName", "execution": "A, B, X" }
-```
-
-**Option B — in the library `data/macros.json`** (reusable from multiple buttons/controllers):
-```json
-[
-  { "name": "MacroName", "execution": "A, B, X" }
-]
-```
-```json
-"15": { "type": "macro", "name": "MacroName" }
-```
-
-If the button has an inline `"execution"`, it is used directly. Otherwise, the engine looks up the macro by `"name"` in `macros.json`.
+# PadsWay — Macro syntax
 
 [Leer en español](MACROS.es.md)
 
+A **macro** is a sequence of button presses and stick movements that PadsWay performs for you when you
+press a single button: a fighting game combo, rapid fire, a cheat code.
+
+Each macro is stored as a line of text. For example, `CD, CR + X` means "D-pad down and then D-pad right and
+X at the same time". PadsWay reads that text from left to right and turns it into a list of steps, each with
+its buttons and its duration. When you launch the macro, it runs them in order on the virtual controller,
+and the game receives them as if you were pressing them yourself.
+
+This document explains how to write that text: the buttons and the sticks, how to combine and repeat them,
+how long each step lasts, and what happens if you press something while the macro is running. At the end
+there are examples to copy.
+
+**You don't need to know any of this to create macros**: the visual editor writes the text for you. See
+[Macro library](MANUAL.md#macro-library) in the manual. It will help you write macros by hand, tweak them,
+or understand someone else's.
+
+The text goes in the **DSL** field of the macro editor. DSL stands for *Domain-Specific Language*: a small
+language made for a single purpose. PadsWay's is only for writing macros. Below the field there is a
+collapsible cheat sheet, **DSL Reference**. Where macros are stored and how they are assigned in the JSON
+files → [technical reference](TECHNICAL.md#macro-action--from-the-library-or-written-in-the-button).
+
+Upper and lower case are the same, and spaces don't count: `cd=80,cl+y` is the same as `CD=80, CL + Y`.
+
 ---
 
-## Visual Macro Editor
+## Buttons
 
-Open from the **Pads tab → Macros button**. The left panel lists all macros in `data/macros.json` with a visual preview of the selected macro's steps. Use **New**, **Edit**, or **Copy** to open the editor modal.
+`A`, `B`, `X` and `Y` are always the buttons of an Xbox controller. With the DualShock 4 output they are
+translated by position: A is Cross, B is Circle, X is Square and Y is Triangle.
 
-### Building steps with the token picker
+The names are short so that a long macro fits on one line. Almost all of them are initials: `L` is *Left*,
+`R` *Right*, `U` *Up*, `D` *Down* and `C` *Cross* (the D-pad).
 
-- **Click an icon** → creates a new Press step at the end of the sequence (no selection)
-- **Click a step** in the sequence → selects it (blue highlight)
-- **Click an icon while a Press step is selected** → adds that token to the step (simultaneous combo)
-- **Click the same icon again on a selected step** → removes that token
-- **Removing the last token** from a step → deletes the step
-
-The sequence renders combos as `[→]+[A]`, matching the DSL `CR + A`.
-
-### Token picker sections
-
-| Section | Contents |
-|---|---|
-| **Buttons** | Face buttons, bumpers, triggers, stick clicks, Start / Select |
-| **D-pad** | 8 directions · Spin CCW/CW · HCF ← · HCF → · QCF ← · QCF → |
-| **Analog L / R** | 8 directions per stick · Spin CCW/CW · HCF ← · HCF → · QCF ← · QCF → |
-| **Macros** | Insert macro from library (MacroRef) |
-
-### Step types
-
-| Type | How to create |
-|---|---|
-| **Press** | Click any button/direction icon |
-| **Wait** | Set ms value → "Add Wait" |
-| **Group** | Select a range of steps → set repeat mode → "Create repeat" |
-| **MacroRef** | "Insert macro..." → pick from library |
-
-**Hold ms** — with a Press step selected, sets how long the button is held. Default 0 uses `DEFAULT_PRESS_MS` (80ms).
-
-### Repeat controls
-
-With one or more steps selected, choose a mode and click **Create repeat**:
-
-| Mode | DSL | Description |
+| Name | Button | Where it comes from |
 |---|---|---|
-| Loop (ms) | `*5000` | Repeat for N milliseconds |
-| N times in (ms) | `*1000/10` | Exactly N repetitions in N ms |
-| While held | `*UP` | Repeat while the physical button is held |
-| Toggle | `*DO` | First press starts, second press stops |
+| `A` `B` `X` `Y` | A, B, X, Y | The letter on the button itself |
+| `L1` `R1` | LB, RB | *Left* / *Right* 1, as on PlayStation |
+| `L2` `R2` | LT, RT triggers, always fully pressed | *Left* / *Right* 2, as on PlayStation |
+| `L3` `R3` | Stick clicks | *Left* / *Right* 3, as on PlayStation |
+| `ST` | Start | The first two letters of *Start* |
+| `SE` | Select (Back) | The first two letters of *Select* |
+| `CU` | D-pad up | *Cross Up* |
+| `CD` | D-pad down | *Cross Down* |
+| `CL` | D-pad left | *Cross Left* |
+| `CR` | D-pad right | *Cross Right* |
+| `CUR` | D-pad up-right | *Cross Up Right* |
+| `CUL` | D-pad up-left | *Cross Up Left* |
+| `CDR` | D-pad down-right | *Cross Down Right* |
+| `CDL` | D-pad down-left | *Cross Down Left* |
 
-Selecting a **single step** applies the repeat spec directly: `A*UP`.
-Selecting a **range** wraps the steps in a Group: `(A, B, C)*5000`.
+The Home button and the touchpad click can't be used in macros. `HO` (Home) is accepted, but does nothing.
 
-### Spin presets
+## Sticks
 
-The spin buttons (CCW / CW) insert 8 directional Press steps in circular order at **30ms each**. The d-pad spin starts at Right (CW) or Left (CCW); the analog spins do the same for L and R stick independently. Useful for rotation macros (see Lulu Overdrive example).
+The name of the axis followed by its value, from `-1` to `1`: `LAX0.5`, `RAY-1`.
 
-### Motion presets
+The first letter is the stick, left (`L`) or right (`R`); the `A` stands for *Analog*, and the last letter is
+the axis: `X` horizontal, `Y` vertical.
 
-Predefined directional sequences for fighting game inputs (**40ms per step**):
+| Name | Axis | -1 | 1 | Where it comes from |
+|---|---|---|---|---|
+| `LAX` | Left stick, horizontal | Left | Right | *Left Analog X* |
+| `LAY` | Left stick, vertical | Down | Up | *Left Analog Y* |
+| `RAX` | Right stick, horizontal | Left | Right | *Right Analog X* |
+| `RAY` | Right stick, vertical | Down | Up | *Right Analog Y* |
 
-| Button | Sequence | Tokens | Use |
+- Decimals use a point and need a digit before it: `0.5`, not `.5`. Positive values have no sign: `LAX+0.5`
+  is an error.
+- **Diagonals**: use `0.71` on each axis, not `0.5`. With `0.5` the direction is the same, but the stick only
+  reaches 70% of its travel.
+
+---
+
+## Combining
+
+| You write | What it does |
+|---|---|
+| `A, B, C` | Sequence: A, then B, then C. Each step starts 200 ms after the previous one |
+| `A + Y` | A and Y at the same time |
+| `B=1000` | Holds B for 1000 ms |
+| `A + Y=1000` | Holds A and Y for 1000 ms |
+| `A, 500, B` | A number on its own is a pause: here, 500 ms more before B |
+
+## Repeating
+
+| You write | What it does |
+|---|---|
+| `A*5000` | Repeats A for 5000 ms, once every 200 ms |
+| `A*1000/10` | Repeats A 10 times in 1000 ms |
+| `A*UP` | Repeats A while you hold down the button that launches the macro |
+| `A*DO` | Starts when you press and stops when you press again |
+| `(A, B)*5000` | Repeats the whole sequence. Works with all four forms |
+
+- **`UP` and `DO` come from what the button does**: *Up* is releasing it and *Down* is pressing it. `*UP`
+  repeats until you release it; `*DO`, until you press it again, so you can let go and the macro keeps
+  running on its own.
+- **The number is the time, not the count.** `(A, B)*1` doesn't run it once: it cuts it off after 1 ms. To run
+  it just once, don't add a repeat.
+- If the time runs out halfway through the sequence, the macro is cut off there.
+- **Pressing again stops the macro.** That includes macros with a fixed duration: if it is still running, the
+  second press stops it instead of starting it over. With `*UP` it stops when you release.
+
+### Repeating only a part
+
+The `*` repeats only the step right before it. To repeat several steps, put them in parentheses:
+
+| You write | What it does |
+|---|---|
+| `A, B*3000` | Presses A once and then repeats B for 3 seconds |
+| `A*3000, B` | Repeats A for 3 seconds and then presses B once |
+| `A, B + X*3000` | Presses A once and then repeats B + X, both at the same time |
+| `A, (B, X)*3000, Y` | Presses A, repeats the sequence B, X for 3 seconds and ends with Y |
+
+`*UP` and `*DO` only work on the whole macro: `A*UP` or `(A, B)*UP`. On a part of it, as in `A, B*UP`, they
+are an error.
+
+If there is leftover text that makes no sense, as in `A B` (the comma is missing), the editor shows an error
+and tells you its position.
+
+---
+
+## Timing
+
+Unless you say otherwise, each step holds the button for **80 ms** and lasts **200 ms** in total: for the
+other 120 ms the button is released. With `=`, the button is held for the whole step: `A=80` presses it for
+80 ms and moves on to the next step with no gap.
+
+| | Held | Step duration | Good for |
 |---|---|---|---|
-| HCF ← | Half circle left | CR → CDR → CD → CDL → CL | Half-circle back |
-| HCF → | Half circle right | CL → CDL → CD → CDR → CR | Half-circle forward |
-| QCF ← | Quarter circle left | CD → CDL → CL | Quarter-circle back |
-| QCF → | Quarter circle right | CD → CDR → CR | Quarter-circle forward |
+| `A` | 80 ms | 200 ms | Menus, codes, mashing a button |
+| `A=80` | 80 ms | 80 ms | Fast movements, holding something without interruptions |
 
-Available for d-pad and analog (L and R stick). To build a complete special move: insert the motion preset, then click the attack button to add it as a separate Press step. Adjust hold times as needed.
+**Holding something without interruptions.** In a repeat, the gap shows: the button is released and pressed
+again on every cycle. That is what you want for mashing a button, but not for running or aiming. With `=`
+there is no gap.
 
-### Insert macro (MacroRef)
+An example: in *Final Fantasy VII* you want to walk and run with the left stick, depending on how far you push
+it. Walking needs no macro: the stick is enough. To run you also have to hold the run button, so you create
+one macro for each direction. The button has to be held all the time, or the character will run in fits and
+starts. This is the one for the right:
 
-**Insert macro...** opens a dropdown of all library macros. Selecting one inserts its full DSL **inline** at the end of the sequence (expanded at insert time — later edits to the source macro do not affect the referencing one).
+```
+(LAX1 + A=200)*UP
+```
 
-### DSL field
+It holds the stick to the right and A, without interruptions, until you release the stick. In the other three
+only the direction changes: `LAX-1` left, `LAY1` up and `LAY-1` down.
 
-The raw DSL string is always visible and editable below the steps. Editing it manually switches to **complex mode**: the visual step list is hidden and icon clicks append tokens to the DSL string directly. Complex mode allows arbitrarily advanced macros while still using the picker for quick insertion.
+To use them, split each direction of the stick into two [ranges](MANUAL.md#ranges) in the Mapper or in the
+game's profile: in the first half of the travel, the stick itself (walk); in the second, the macro (run).
 
-### Saving
-
-Give the macro a name and click **Save**. The macro is written to `data/macros.json` and immediately hot-reloaded by the engine — no restart required.
+**Steps that are too short.** Most games read the controller once per frame, every 16 ms at 60 fps: a shorter
+step can be missed. For a direction, 30-40 ms is usually enough; for a button, about 80 ms. If a macro fails
+now and then, try making the steps longer.
 
 ---
 
-## DSL Reference
+## What happens to what you press yourself
+
+While a macro is running, your controller keeps working and adds to it. There are two special cases:
+
+- **D-pad**: while a step is pressing a D-pad direction, yours doesn't count. If you are moving right and the
+  macro sends down, the game receives down, not the diagonal. In steps without the D-pad, yours works.
+- **Sticks**: in the direction the macro pushes, whichever of the two pushes further wins; in the opposite
+  direction, the macro wins. On an axis the macro leaves at `0`, your stick is in charge: `LAX0` doesn't
+  center it.
 
 ---
 
-## Tokens — Buttons
+## Examples
 
-| Token | Button                    |
-|-------|---------------------------|
-| `A`   | A                         |
-| `B`   | B                         |
-| `X`   | X                         |
-| `Y`   | Y                         |
-| `L1`  | LB (left bumper)          |
-| `R1`  | RB (right bumper)         |
-| `L2`  | LT (left trigger)         |
-| `R2`  | RT (right trigger)        |
-| `L3`  | LS (left stick click)     |
-| `R3`  | RS (right stick click)    |
-| `CU`  | D-pad up                  |
-| `CD`  | D-pad down                |
-| `CL`  | D-pad left                |
-| `CR`  | D-pad right               |
-| `CUR` | Diagonal up-right         |
-| `CUL` | Diagonal up-left          |
-| `CDR` | Diagonal down-right       |
-| `CDL` | Diagonal down-left        |
-| `ST`  | Start                     |
-| `SE`  | Select / Back             |
-| `HO`  | Home (ignored — not injectable on virtual Xbox 360) |
+All of them can be copied as they are into the DSL field. If an example has several macros, there is one per
+line: create each one separately.
 
----
-
-## Tokens — Analog
-
-Format: `LAX`, `LAY`, `RAX`, `RAY` followed by a float value between `-1.0` and `1.0`.
-
-| Token   | Axis                         |
-|---------|------------------------------|
-| `LAX`   | Left stick, X axis           |
-| `LAY`   | Left stick, Y axis           |
-| `RAX`   | Right stick, X axis          |
-| `RAY`   | Right stick, Y axis          |
-
-**Value convention:**
-- X: `-1.0` = full left · `0` = center · `+1.0` = full right
-- Y: `-1.0` = full down · `0` = center · `+1.0` = full up
-
-**Diagonals (unit circle):** use `±0.71` (= cos/sin of 45°), not `±0.5`.
-`0.5+0.5` gives the right angle but the stick only reaches 70% of travel.
-
----
-
-## Operators
-
-| Syntax         | Meaning                                                     |
-|----------------|-------------------------------------------------------------|
-| `A, B, C`      | Sequence: press A, then B, then C (200ms between each)      |
-| `A + Y`        | Combo: A and Y at the same time                             |
-| `B=1000`       | Hold: keep B pressed for 1000ms                             |
-| `500`          | Wait: pause of 500ms (bare number in the sequence)          |
-| `A*5000`       | Repeat A for 5000ms (default interval: 200ms)               |
-| `A*1000/10`    | Repeat A 10 times in 1000ms                                 |
-| `A*UP`         | Repeat A while the physical button is held                  |
-| `A*DO`         | Toggle: starts on press, stops on next press                |
-| `(A, B)*5000`  | Repeat the sequence A,B in a loop for 5000ms                |
-| `(A, B)*UP`    | Repeat the sequence while the button is held                |
-| `(A, B)*DO`    | Toggle the sequence                                         |
-| `(A, B)*1000/5`| Repeat the sequence 5 times in 1000ms                       |
-
-**Combinable:** `A, 200, (B + X)*3000` — press A, wait 200ms, then loop B+X for 3s.
-
----
-
-## Default timings
-
-| Constant           | Value  | Description                                        |
-|--------------------|--------|----------------------------------------------------|
-| `DEFAULT_STEP_MS`  | 200ms  | Slot for each item in a sequence (provisional)     |
-| `DEFAULT_PRESS_MS` | 80ms   | Press duration within the slot                     |
-
-> The 200ms value is provisional. Measure the user's actual average press time
-> and adjust `DEFAULT_STEP_MS` in `MacroParser.h`.
-
-To use a duration other than the default: `A=150` (hold+slot = 150ms).
-
-### Hold vs slot — the duty cycle (avoiding flicker on repeats)
-
-Every step has two timings: the **hold** (how long the button is actually pressed) and the
-**slot** (how long until the next step starts). By default they differ — `hold = 80ms` inside a
-`slot = 200ms` — so the button is *released* for the remaining ~120ms of the slot. That gap is
-harmless in a one-shot sequence, but inside a repeat (`*UP`, `*N`, loops) it surfaces as a
-**flicker**: the virtual button blinks off between cycles instead of staying held.
-
-Use `=` to make the hold equal the slot (`A=200`). The button is then pressed for the whole
-cycle — a continuous hold with no gap. This is the fix for "keep a direction/button held while a
-repeat runs" cases, e.g. a run-while-held macro:
-
+**Two buttons at once** (Soul Calibur grabs, awkward on a PlayStation controller)
 ```
-(LAX1+LAY0+A=200)*UP        // right stick + A held continuously while the button is held
+A + Y
 ```
 
-> Rule of thumb: a **gap** between presses (default `hold < slot`) is what you want for *mashing*;
-> **no gap** (`hold = slot` via `=`) is what you want for a *sustained* hold. Note that in the
-> Component System a half-axis range already owns its target (first match wins), so "direction +
-> button" held together is expressed precisely with a macro like the one above.
-
-### D-pad steps suppress physical input
-
-When a macro step includes any d-pad token (`CU`, `CD`, `CL`, `CR`, `CDR`, …), the macro **takes full ownership of the d-pad** for that step. Physical d-pad input from the player is suppressed.
-
-This is intentional: a directional macro needs to control movement precisely. If the player is pressing right and the macro sends down, the game must receive pure down — not the diagonal that a simple OR would produce.
-
-Macros with **no d-pad tokens** are unaffected — physical d-pad passes through normally.
-
-### Minimum step duration for games
-
-Most games run at 60 fps and read input once per frame (~16ms). **If a step is shorter than ~16ms, the game may not register it.**
-
-- Safe minimum per direction step: **~40ms** (≈ 2–3 frames; accounts for polling jitter)
-- Safe minimum for the button press: **~80ms** (≥ 5 frames)
-
-For fighting game motions, use `=` to reduce both hold and slot:
-
+**Rapid fire** while you hold the button, and exactly 10 presses in one second
 ```
-CD=80, CDL=50, CL + Y=100
+A*UP
+A*1000/10
 ```
 
-> Without `=`, each step defaults to 200ms — correct for menus and cutscenes,
-> but too slow for special moves. `A=80` sets both the hold duration and the
-> slot (time before the next step starts) to 80ms.
+**Hadouken** (fighting games), facing right and facing left
+```
+CD=30, CDR=50, CR + X=80
+CD=30, CDL=50, CL + X=80
+```
+`CDR` is the diagonal: down and right at the same time. It is not the same as `CD, CR`, which is two steps in
+a row.
 
----
-
-## Tested examples
-
-### Auron Overdrive (FFX)
-Button sequence for the overdrive. Adjust buttons and timings to match the game's actual sequence.
-```json
-          "name": "BanishingBlade",
-          "execution": "CU, L1, CD, R1, CR, CL, Y"
+**Shoryuken**, facing right and facing left
+```
+CR=30, CD=50, CDR + L1=80
+CL=30, CD=50, CDL + L1=80
 ```
 
-### Lulu Overdrive (FFX)
-Rotates the right analog stick through 8 points on the unit circle, ~4 rotations/second.
-Each position is held for 30ms. Runs for 10 seconds and stops automatically.
-```json
-		  "name": "LuluOverdrive",
-          "execution": "A, 1500,(RAX0+RAY1=17, RAX0.383+RAY0.924=17, RAX0.71+RAY0.71=17, RAX0.924+RAY0.383=17, RAX1+RAY0=17, RAX0.924+RAY-0.383=17, RAX0.71+RAY-0.71=17, RAX0.383+RAY-0.924=17, RAX0+RAY-1=17, RAX-0.383+RAY-0.924=17, RAX-0.71+RAY-0.71=17, RAX-0.924+RAY-0.383=17, RAX-1+RAY0=17, RAX-0.924+RAY0.383=17, RAX-0.71+RAY0.71=17, RAX-0.383+RAY0.924=17)*7000",
+**Konami Code**
+```
+CU, CU, CD, CD, CL, CR, CL, CR, B, A, ST
 ```
 
-> Result: 7 rotations achieved (manual maximum ~6). ✓
+**Running with the stick** (*Final Fantasy VII*): four macros, one per direction (right, left, up and down).
+How to set them up is in [Timing](#timing)
+```
+(LAX1 + A=200)*UP
+(LAX-1 + A=200)*UP
+(LAY1 + A=200)*UP
+(LAY-1 + A=200)*UP
+```
+If your game uses another button to run, change the `A` to that one.
 
-### Soul Calibur grab
-Two buttons that are difficult to press simultaneously on a PlayStation controller.
-```json
-"execution": "A + Y"
+**Auron's Overdrive** (*Final Fantasy X*, Banishing Blade)
+```
+CU, L1, CD, R1, CR, CL, Y
 ```
 
-### Hadouken (Street Fighter / fighting games)
-Facing right. Quarter circle forward + punch/kick.
-D-pad motion: down → down-right → right + button.
-
-Each direction must be held long enough for the game to register it (≥ 2 frames at 60 fps ≈ 30ms). Use `=` to reduce both hold and slot per step.
-
+**Lulu's Overdrive** (*Final Fantasy X*): presses A, waits for it to start and spins the right stick for 7
+seconds, about four turns per second
 ```
-CD=80, CDR=50, CR + X=100
+A, 1500, (RAX0+RAY1=30, RAX0.71+RAY0.71=30, RAX1+RAY0=30, RAX0.71+RAY-0.71=30,
+RAX0+RAY-1=30, RAX-0.71+RAY-0.71=30, RAX-1+RAY0=30, RAX-0.71+RAY0.71=30)*7000
 ```
-
-Facing left (mirror):
-```
-CD=80, CDL=50, CL + X=100
-```
-
-`CDR` / `CDL` are single diagonal tokens (down-right / down-left) — they press both directions simultaneously and are not the same as `CD + CR` (which would be a combo, not a sequence).
-
-The default 200ms per step works for Konami codes and menus but is too slow for fighting game specials.
-
-> **Visual editor shortcut:** use the **QCF →** motion preset button in the d-pad section (inserts CD=40, CDR=40, CR=40 automatically), then click the attack button icon to add it as a separate step. Adjust hold times with the Hold ms field.
-
-### Konami Code
-```json
-"execution": "(CU, CU, CD, CD, CL, CR, CL, CR, B, A, ST)*1"
-```
-> With `*1` it executes once (1ms total time, the sequence completes in full).
-> Alternative without repeat: `"CU, CU, CD, CD, CL, CR, CL, CR, B, A, ST"`
-
-### Button mash (Chun-Li style)
-Press A repeatedly while the physical button is held.
-```json
-"execution": "A*UP"
-```
-
-### Mash with exact speed
-10 presses of A in 1 second.
-```json
-"execution": "A*1000/10"
-```
+The 8 steps of the spin are the ones added by the editor's **Spin CW** shortcut. With more intermediate
+points, written by hand, the spin is smoother: with 16 points of 17 ms the game got to count 10 turns; by
+hand, the maximum is around 6.

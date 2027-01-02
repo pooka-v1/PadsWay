@@ -220,7 +220,7 @@ en amarillo dice qué hacer a continuación.
    - Si no, elígelo en el menú que aparece debajo:
      - **Mando**: lo mismo que hacer clic en el virtual.
      - **Macro**: una macro de la [biblioteca](#biblioteca-de-macros). También se puede crear o
-       editar una al momento con **Editar macro**.
+       editar una al momento con **Editar inline...**.
      - **Teclado**: una tecla o combinación. Pulsa las teclas y luego **Asignar**; **Limpiar**
        borra las teclas capturadas, y **L1+R1** o **A+B** en el mando cancela.
      - **Ratón**: un clic (izquierdo, derecho, central, atrás o adelante).
@@ -506,7 +506,7 @@ En la fila de arriba:
 - **El desplegable de perfiles**: elige uno para editarlo, o **— Nuevo perfil —** para crear otro.
 - **Nombre**: el nombre con el que aparece en las listas. Para un perfil nuevo, escríbelo y pulsa
   **Crear** (hace falta un mando activo). En uno existente puedes cambiarlo y guardar.
-- **Guardar** y **Eliminar** (pide confirmación; no se puede deshacer).
+- **Guardar** y **Borrar** (pide confirmación; no se puede deshacer).
 - **Bot del perfil**: un bot que se enciende solo mientras el perfil está activo, y se apaga al
   quitarlo. Ver [Bots](#bots).
 
@@ -544,7 +544,7 @@ los iconos de los botones.
 - **Editar**: abre la macro elegida.
 - **Copiar**: abre el editor con una copia de la macro elegida (con " Copy" al final del nombre),
   para hacer una variante sin tocar la original.
-- **Eliminar**: la borra de la biblioteca (pide confirmación; no se puede deshacer).
+- **Borrar**: la quita de la biblioteca (pide confirmación; no se puede deshacer).
 
 ### El editor
 

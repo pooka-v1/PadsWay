@@ -392,7 +392,7 @@ Un botón puede apuntar a una macro de la biblioteca o llevarla escrita:
 "15": { "physical": "r3", "type": "macro", "name": "", "execution": "A, B, X" }
 ```
 
-Si hay `execution`, se usa esa y no se mira la biblioteca; es lo que guarda **Editar macro**. `name`
+Si hay `execution`, se usa esa y no se mira la biblioteca; es lo que guarda **Editar inline...**. `name`
 tiene que estar siempre, aunque sea vacío: sin él, el fichero no carga. Si el nombre no existe en la
 biblioteca, el botón no hace nada. La sintaxis de las macros → [MACROS.es.md](MACROS.es.md).
 
@@ -823,7 +823,7 @@ Suéltalo entre un paso y el siguiente. Si ya ha pasado, marca **Invertir** en e
 ### En los rangos, las macros tienen que ser de la biblioteca
 
 Al repartir el recorrido de un gatillo, un stick o un giro en [rangos](MANUAL.es.md#rangos), cada tramo
-puede lanzar una macro guardada, pero no una escrita en el momento con **Editar macro**. Guárdala antes en
+puede lanzar una macro guardada, pero no una escrita en el momento con **Editar inline...**. Guárdala antes en
 la biblioteca y elígela por su nombre. En el JSON, un `execution` dentro de un tramo se ignora.
 
 ### El DualSense no aparece por Bluetooth y se apaga a los pocos segundos
